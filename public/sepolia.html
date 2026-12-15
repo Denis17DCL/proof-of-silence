@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Proof of Silence · Sepolia</title>
+<style>
+*{box-sizing:border-box}body{background:#080a0b;color:#eef3ed;margin:auto;padding:5vh 6vw;max-width:850px;font:14px/1.6 monospace;overflow-wrap:anywhere}a,small,output{color:#abf6db}nav,section{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}h1{font:normal clamp(38px,7vw,66px) Georgia;margin:8vh 0 0}p{color:#adb6b3}button,input{background:transparent;color:inherit;font:inherit;border:1px solid #42504c;padding:12px 18px;border-radius:30px;max-width:100%}button{cursor:pointer}button:hover,#connect,#deploy{background:#abf6db;color:#080a0b}input{width:100%;margin:12px 0}section{border-top:1px solid #303635;padding:20px 0}blockquote{margin:0;width:100%;font:26px/1.4 Georgia}button:disabled{opacity:.5}output{display:block;margin:18px 0}small{letter-spacing:2px}
+</style>
+<nav><a href="/#about">← Proof of Silence</a><button id="connect">Connect wallet</button></nav>
+<h1>Three studies in silence</h1><small>ETHEREUM SEPOLIA · TESTNET ONLY</small>
+<p>Deploy a personal study and mint #0001 in one transaction. Only the creator can mint the next two. Each owner can reveal their own piece. The three previews are public and appear in a fixed order.</p>
+<p>Use a test wallet. Each transaction costs Sepolia gas only. No payment or token approval is required.</p>
+<div id="account"></div><output role="status"></output><div id="tx"></div>
+<div id="panel" hidden>
+<section><button id="deploy">Deploy &amp; mint #0001</button><a href="https://ethereum.org/en/developers/docs/networks/#sepolia" target="_blank" rel="noopener">Get test ETH ↗</a></section>
+<form><label>Resume a study by contract address<input placeholder="0x…" required></label><button>Open study</button></form>
+<div id="collection"></div></div>
+<script src="/study.js" defer></script></html>
