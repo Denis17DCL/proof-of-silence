@@ -120,7 +120,8 @@ async function openStudy(value,autoplay=0){
   const play=button(row,'Reveal',async()=>{
    const line=await contract.scene(slot)||'Listening to …'
    row.firstChild.textContent='#'+String(id).padStart(4,'0')+' · '+await contract.category(slot)
-   listen()
+   play.textContent='Play'
+   play.onclick=listen
   function listen(){
    const active=play.dataset.active
    clearInterval(timer)

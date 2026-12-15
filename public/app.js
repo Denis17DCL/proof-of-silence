@@ -199,10 +199,10 @@ async function route(){
  const reveal=document.createElement('button')
  reveal.className='cta'; reveal.textContent='Reveal silence'
  const card=result.firstChild;card.hidden=true
- reveal.onclick=()=>{card.hidden=false;reveal.remove();card.querySelector('.quick').click()}
+ reveal.onclick=()=>{card.hidden=false;reveal.remove();card.querySelector('.quick').focus({preventScroll:true})}
  result.prepend(reveal)
  
- }else result.querySelector('.quick').click()
+ }else result.querySelector('.quick').focus({preventScroll:true})
  }else if(sealed)showResult(sealed);else odds()
  }
  if(page==='explore')explore(id)
