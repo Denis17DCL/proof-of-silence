@@ -22,6 +22,11 @@ const w='0x195f15F2d49d693cE265b4fB0fdDbE15b1850Cc1'
 await p.send('anvil_impersonateAccount',[w])
 await p.send('anvil_setBalance',[w,'0x100000000000000000'])
 const callback=await p.send('eth_sendTransaction',[{from:w,to:c.target,data:c.interface.encodeFunctionData('rawFulfillRandomWords',[request,[1337]]),gas:'0x927c0'}])
-const receipt=await p.waitForTransaction(callback,1,30000)
+let receipt
+for(let n=0;n<120;n++){
+ receipt=await p.getTransactionReceipt(callback)
+ if(receipt)break
+ await new Promise(r=>setTimeout(r,500))
+}
 assert.equal(receipt.status,1)
 console.log('simulated callback',receipt.gasUsed,await c.assigned(1))
