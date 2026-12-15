@@ -137,6 +137,7 @@ contract Full is ERC721 {
   }
   require(h==root);
   bodies[id]=body;emit MetadataUpdate(id);
+  if(ready[processed+1])settle();
   if(msg.value>0){
    (bool ok,)=buyer[id].call{value:msg.value,gas:30000}("");
    if(ok)emit Refunded(id,msg.value);

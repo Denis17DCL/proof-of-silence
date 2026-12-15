@@ -140,7 +140,7 @@ function showResult(x){
  panel.innerHTML='<small>SEPOLIA · #'+Number(x.key)+'</small><h1>Waiting for Chainlink</h1><p>Keep this page open or return to My Collection.</p><a href="#collection">My Collection</a>'
  if(x.slot){
  panel.querySelector('h1').textContent='Publishing on Sepolia'
- panel.querySelector('p').textContent='Waiting for creator publication. No further buyer signature needed.'
+ panel.querySelector('p').textContent='Automatic publication · Keep this page open or return later. No further signature needed.'
  }
  pos.controls(panel,x)
  return

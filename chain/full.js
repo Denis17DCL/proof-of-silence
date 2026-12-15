@@ -3,7 +3,7 @@ import full from './full.json'
 import legacy from './direct.json'
 const old='0x5f53f2b1d5E9EE830D71e92364eaCcfE97140869'
 const owner='0xec9009baf888e3920af15e11b2181b2a146b22e0'
-const publisher=owner
+const publisher='0x4D8C040DeE223e611c7de8Abd75C1A617812e6dc'
 const params=new URLSearchParams(location.search)
 const selected=params.get('contract')||localStorage.getItem('pos.full')||old
 const legacyMode=selected.toLowerCase()===old.toLowerCase()
@@ -51,7 +51,7 @@ wallet.onclick=()=>action(async()=>{
 })
 el('#deployFull').onclick=()=>action(async()=>{
  await check()
- if(!confirm('Deploy a new 1,000-piece Sepolia test collection? Creator publishes each work manually in this version. This costs test gas.'))return
+ if(!confirm('Deploy a new 1,000-piece Sepolia test collection? A dedicated Sepolia publisher writes the metadata. This costs test gas.'))return
  const instance=await new ContractFactory(full.abi,full.bytecode,signer).deploy(publisher)
  status.textContent='Deploying '+instance.target
  await instance.waitForDeployment()
@@ -78,26 +78,12 @@ async function sync(){
  cards=data.cards
  const tools=el('#operator')
  tools.replaceChildren()
- if(address===owner){
- const next=cards.find(x=>x.slot&&!x.published)
- if(next){
- const b=document.createElement('button')
- b.textContent='Creator · Publish #'+next.id
- tools.append(b)
- b.onclick=()=>action(async()=>{
- await check()
- const args=[next.id,next.body,next.salt,next.proof]
- const g=BigInt(await provider.send('eth_gasPrice',[]))
- const budget=await c.prepaid(next.id)
- const estimate=await c.publish.estimateGas(...args,{value:1n})
- const cost=estimate*g
- const refund=budget>cost?budget-cost:0n
- if(!confirm('Creator publication · Estimated gas '+formatEther(cost)+' test ETH. Return '+formatEther(refund)+' test ETH to original minter?'))return
- await(await c.publish(...args,{value:refund,gasPrice:g,type:0})).wait()
- await window.refreshChain()
- })
+ if(cards.some(x=>x.slot&&!x.published)){
+  const r=await fetch('/api/editions?address='+encodeURIComponent(target),{method:'POST',headers:{'x-pos-action':'publish'}})
+  const result=await r.json()
+  tools.textContent=({submitted:'Publication submitted',pending:'Confirming publication…','waiting-gas':'Gas above advance · retrying',limit:'Publisher safety limit reached',complete:'Publication confirmed'})[result.state]||'Retrying publication…'
  }
- }
+
  }
  for(const x of cards){
  x.key=String(x.id);x.mine=x.owner===address;x.holder=x.owner.slice(0,8)
@@ -115,11 +101,12 @@ async function mint(usd){
  const [p,fee]=await c.quote(g)
  const art=(BigInt(Math.round(usd*100))*10n**24n+p-1n)/p
  const reserve=legacyMode?0n:g*6000000n
+ if(!legacyMode&&(g>10000000000n||!g))throw Error('Gas outside publisher limits. Retry later.')
  const args=legacyMode?[art]:[art,reserve]
  const opts={value:art+fee+reserve,gasPrice:g,type:0}
  const gas=await c.mint.estimateGas(...args,opts)
  const show=v=>formatEther(v)+' Sepolia ETH'
- if(!confirm('Test mint · Ethereum Sepolia\nOffer (returned): '+show(art)+'\nChainlink: '+show(fee)+'\nPublication advance: '+show(reserve)+'\nEstimated gas: '+show(gas*g)+'\nEstimated cost before unused advance refund: '+show(reserve+fee+gas*g)+'\nKeep the quoted gas price.'+(legacyMode?'':' Reveal needs no further signature.')+''))throw Error('Cancelled')
+ if(!confirm('Test mint · Ethereum Sepolia\nOffer (returned): '+show(art)+'\nChainlink: '+show(fee)+'\nPublication advance: '+show(reserve)+'\nEstimated gas: '+show(gas*g)+'\nEstimated cost before partial advance refund: '+show(reserve+fee+gas*g)+'\nKeep the quoted gas price.'+(legacyMode?'':' Reveal needs no further signature.')+''))throw Error('Cancelled')
  const tx=await c.mint(...args,opts)
  status.textContent='Confirming mint…'
  const r=await tx.wait()
@@ -163,7 +150,7 @@ const ready=(async()=>{
  el('#form small').textContent='SEPOLIA · TEST ETH ONLY'
  el('#collection small').textContent='SEPOLIA · WALLET'
  el('#personal').nextElementSibling.querySelector('[value="rank"]').disabled=legacyMode
- el('#rate').parentNode.innerHTML='Offer refunded · Pay Chainlink and gas in test ETH. '+(legacyMode?'Creator-only study.':'Includes a publication advance. Reveal needs no signature. The creator publishes metadata.')+' Odds are estimates until pending requests settle. <span id="rate"></span>'
+ el('#rate').parentNode.innerHTML='Offer refunded · Pay Chainlink and gas in test ETH. '+(legacyMode?'Creator-only study.':'Includes a publication advance. Reveal needs no signature. Keep this page open or return to resume publication. Unused gas allowance above the buffered estimate is returned if accepted.')+' Odds are estimates until pending requests settle. <span id="rate"></span>'
  el('footer').lastChild.textContent='SEPOLIA'
  if(w&&(await w.request({method:'eth_accounts'})).length&&await w.request({method:'eth_chainId'})==='0xaa36a7')await connect(false)
 })().catch(e=>status.textContent=error(e))
