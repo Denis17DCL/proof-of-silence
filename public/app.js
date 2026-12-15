@@ -3,7 +3,7 @@ async function report(){
  const delta=ms-sent
  if(playing)sent=ms
  if(delta>0&&list[index]&&!list[index].sample&&(!list[index].public||list[index].mine)){
- const key='silence.ms.'+list[index].id
+ const key='silence.ms.'+(pos.on?pos.target:'')+list[index].id
  try{localStorage.setItem(key,String(Number(localStorage.getItem(key)||0)+delta))}catch{}
  }
  try{
@@ -17,6 +17,7 @@ const art=URL.createObjectURL(new Blob([Uint8Array.from(atob($('canvas').toDataU
 const names=['Awkward','Funny','Social','Painful','Existential','Super Rare','Sacred','Absolute','Art'],counts=[250,250,200,150,80,10,9,1,50]
 let remaining=[],request=0
 async function api(path,data={}){
+ if(pos.on)return pos.api(path,data)
  try{
  const r=await fetch('/api/proof?op='+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
  if(!r.ok)throw Object.assign(Error(),{status:r.status})
@@ -46,19 +47,19 @@ function badges(x){
 }
 const order=$('#myOrder')
 const money=n=>n==null?'—':'$'+n.toLocaleString('en-US',{maximumFractionDigits:2})
-const facts=x=>money(x.price)+' · '+x.plays+(x.plays===1?' play':' plays')
+const facts=x=>(pos.on&&pos.legacyMode?'Sepolia':money(x.price))+' · '+x.plays+(x.plays===1?' play':' plays')
 try{order.value=localStorage.getItem('proof.order')||'recent'}catch{}
 if(!order.value)order.value='recent'
 function minutesOwned(){
  let ms=0
- try{for(const x of list)ms+=Number(localStorage.getItem('silence.ms.'+x.id)||0)}catch{}
+ try{for(const x of list)ms+=Number(localStorage.getItem('silence.ms.'+(pos.on?pos.target:'')+x.id)||0)}catch{}
  if(playing&&!list[index]?.sample)ms+=Math.max(0,Math.min(30000,performance.now()-start*1000)-sent)
  return (ms/60000).toFixed(2)+' min'
 }
 setInterval(()=>{if(!$('#collection').hidden&&$('#myTime'))$('#myTime').textContent=minutesOwned()},1000)
 function renderCollection(){
  const cost=items.reduce((n,x)=>n+Math.round(100*(x.price||0)),0)/100
- const best=list.length?'#'+String(Math.min(...list.map(x=>x.rank))).padStart(3,'0'):'—'
+ const best=list.some(x=>x.rank)?'#'+String(Math.min(...list.map(x=>x.rank))).padStart(3,'0'):'—'
  $('#personal').innerHTML=`<div><strong>${items.length}</strong><span>Collected</span></div><div><strong>${best}</strong><span>Best Rank</span></div><div><strong id="myTime">${minutesOwned()}</strong><span>Silence Enjoyed</span></div><div><strong>${money(cost)}</strong><span>Spent on Nothing</span></div>`
  $('#sorting').hidden=!items.length
  const key=order.value
@@ -76,7 +77,7 @@ order.onchange=()=>{
 }
 function card(x){
  if(!x.id)return '<div class="piece"><a href="#sealed/'+x.key+'"><small>SEALED</small><img alt="" src="'+art+'">Unrevealed silence<small>REVEAL →</small></a></div>'
- return `<div class="piece"><div><small>PROOF OF SILENCE ${number(x)}</small><div class="artwork">${x.id===1000?'':'<img alt="" src="'+art+'" style="filter:hue-rotate('+hue[x.k]+'deg)">'}</div>${names[x.k]} Silence</div><button class="quick" data-id="${x.id}" data-number="${number(x)}" aria-label="Play ${number(x)}">▶</button><div class="clock">00:00 / 00:30</div><div class="scene" aria-live="polite"></div><div class="facts">${facts(x)}</div>${traits(x)}</div>`
+ return `<div class="piece"><div><small>PROOF OF SILENCE ${number(x)}</small><div class="artwork">${x.k===7?'':'<img alt="" src="'+art+'" style="filter:hue-rotate('+hue[x.k]+'deg)">'}</div>${names[x.k]} Silence</div><button class="quick" data-id="${x.id}" data-number="${number(x)}" aria-label="Play ${number(x)}">▶</button><div class="clock">00:00 / 00:30</div><div class="scene" aria-live="polite"></div><div class="facts">${facts(x)}</div>${traits(x)}</div>`
 }
 $('#result').onclick=$('#grid').onclick=$('#items').onclick=e=>{
  const btn=e.target.closest('.quick')
@@ -92,9 +93,10 @@ $('#result').onclick=$('#grid').onclick=$('#items').onclick=e=>{
  if(n<0)return
  load(n);inlineCard=card;btn.disabled=true;toggle()
 }
-const demoRate=1500
+let demoRate=1500
 $('#rate').textContent=demoRate.toLocaleString('en-US')
 function odds(){
+ if(pos.on)demoRate=pos.rate
  let usd=price.valueAsNumber,valid=price.checkValidity()&&usd>=1
  const pool=remaining.reduce((a,b)=>a+b,0)
  const boost=valid?Math.log10(Math.min(100,usd)):0
@@ -112,9 +114,9 @@ function odds(){
  const pct=sum?sums[k]/sum*100:0
  return '<div class="row">'+name+' Silence<strong>'+pct.toFixed(2)+'%</strong></div><div class="bar"><div style="width:'+pct+'%"></div></div>'
  }).join('')
- $('#eth').textContent=valid?(usd/demoRate).toFixed(6)+' ETH':'Minimum $1.00'
- buy.disabled=!valid||!sum
- buy.textContent=sum?'Mint your moment of silence':'Sold out'
+ $('#eth').textContent=valid&&pos.on&&!demoRate?'Connect wallet':valid?(usd/demoRate).toFixed(6)+' ETH':'Minimum $1.00'
+ buy.disabled=!valid||!sum||!!window.minting
+ buy.textContent=pos.on&&!pos.connected?'Connect wallet':sum?'Mint your moment of silence':'Sold out'
  return {pool,weights,sum}
 }
 price.oninput=odds
@@ -126,13 +128,23 @@ buy.onclick=async()=>{
  odds()
  if(buy.disabled)return
  buy.disabled=true
- buy.textContent='Minting…'
+ window.minting=true;buy.textContent='Minting…'
  try{
  const minted=await api('mint',{price:price.value})
  location.hash='sealed/'+minted.key
- }catch{odds()}
+ }catch{}finally{window.minting=false;odds()}
 }
 function showResult(x){
+ if(pos.on){
+ const panel=$('#result')
+ panel.innerHTML='<small>SEPOLIA · #'+Number(x.key)+'</small><h1>Waiting for Chainlink</h1><p>Keep this page open or return to My Collection.</p><a href="#collection">My Collection</a>'
+ if(x.slot){
+ panel.querySelector('h1').textContent='Publishing on Sepolia'
+ panel.querySelector('p').textContent='Waiting for creator publication. No further buyer signature needed.'
+ }
+ pos.controls(panel,x)
+ return
+ }
  const el=$('#result')
  el.innerHTML='<small>DEMO MINT COMPLETE</small><img alt="" src="'+art+'"><h1>Your silence is sealed.</h1><p>Reveal to make this edition playable by everyone in Explore.</p><button class="cta" id="reveal">Reveal silence</button><a href="#collection">My Collection</a>'
  $('#reveal').onclick=async e=>{
@@ -149,11 +161,12 @@ async function route(){
  load(0)
  let [page,id]=(location.hash.slice(1)||'about').split('/')
  const state=await api('state')
+ if(pos.on&&!pos.connected&&!['about'].includes(page))$('#chainStatus').textContent||='Connect your wallet to load Sepolia.'
  if(seq!==request)return
  items=state.items;remaining=state.remaining
  list=items.filter(x=>x.id)
  menu.replaceChildren(...list.map(x=>new Option(number(x))))
- const sealed=page==='sealed'?items.find(x=>x.key===id):page==='mint'?items.find(x=>!x.id):null
+ const sealed=page==='sealed'?items.find(x=>x.key===id):page==='mint'&&!pos.on?items.find(x=>!x.id):null
 
  if(sealed)page='mint'
  else if(page!=='explore'&&page!=='about'&&page!=='collection'&&page!=='mint'){
@@ -181,7 +194,15 @@ async function route(){
  if(sealed?.id){
   const result=$('#result')
   result.innerHTML='<div style="max-width:460px;margin:auto">'+card(sealed)+'</div><a href="#mint">Mint again</a><a href="#collection">My Collection</a>'
-  result.querySelector('.quick').click()
+  if(pos.on){
+ pos.controls(result,sealed)
+ const reveal=document.createElement('button')
+ reveal.className='cta'; reveal.textContent='Reveal silence'
+ const card=result.firstChild;card.hidden=true
+ reveal.onclick=()=>{card.hidden=false;reveal.remove();card.querySelector('.quick').click()}
+ result.prepend(reveal)
+ 
+ }else result.querySelector('.quick').click()
  }else if(sealed)showResult(sealed);else odds()
  }
  if(page==='explore')explore(id)
@@ -216,7 +237,7 @@ function controls(x){
 function tile(x){
  const status=x.mine?'Owned':x.status
  const cap='<div class="cap">'+number(x)+'<strong>'+status+'</strong></div>'
- if(x.id===1000)return '<div class="tile black">'+cap+(x.k==null?'':controls(x))+'</div>'
+ if(x.k===7)return '<div class="tile black">'+cap+(x.k==null?'':controls(x))+'</div>'
  if(x.k==null)return '<div class="tile">'+cap+'<div class="ring '+(x.status==='Minted'?'sealed':'')+'"><svg width="18" height="21" viewBox="0 0 18 21" fill="none" stroke="currentColor"><rect x="2" y="9" width="14" height="10" rx="2"/><path d="M5 9V6a4 4 0 0 1 8 0v3M9 13v3"/></svg></div><small>'+(x.status==='Minted'?'SEALED':'LOCKED')+'</small></div>'
  return '<div class="tile">'+cap+'<img alt="" src="'+art+'" style="filter:hue-rotate('+hue[x.k]+'deg);transform:rotate('+x.id*31+'deg)"><h3>'+names[x.k]+' Silence</h3><small>HOLDER '+x.holder+'</small>'+traits(x)+controls(x)+'</div>'
 }
@@ -258,13 +279,23 @@ async function explore(section){
  const data=await api('explore')
  if(seq!==request||inlineCard)return
  if(tab==='stats'){
- const metrics=[['Minted',data.cards.length+' / 1,000'],['Revealed',data.cards.filter(x=>x.k!=null).length],['Unique holders',data.holders],['Total silence',$('#minutes').textContent+' min'],['Most listened silence',data.top?number({id:data.top[0]})+' · '+data.top[1]+' plays':'—'],['Average price of nothing',data.avg==null?'—':'$'+data.avg.toFixed(2)]]
- guide.innerHTML='<div id="metrics">'+metrics.map(([name,v])=>'<div><small>'+name.toUpperCase()+'</small><strong>'+v+'</strong></div>').join('')+'</div><p>Demo activity · Holders are browser profiles. Minutes include the public preview. Play counts and simulated USD prices are tracked from the launch of Explore.</p>'
+ const metrics=[['Minted',data.cards.length+' / '+(pos.on?pos.size:1000)],['Revealed',data.cards.filter(x=>x.k!=null).length],['Unique holders',data.holders],['Total silence',$('#minutes').textContent+' min'],['Most listened silence',data.top?number({id:data.top[0]})+' · '+data.top[1]+' plays':'—'],['Average price of nothing',data.avg==null?'—':'$'+data.avg.toFixed(2)]]
+ guide.innerHTML='<div id="metrics">'+metrics.map(([name,v])=>'<div><small>'+name.toUpperCase()+'</small><strong>'+v+'</strong></div>').join('')+'</div><p>'+(pos.on?'Wallet holders · Plays on this device · Global minutes include previews.':'Demo activity · Holders are browser profiles.')+'</p>'
  return}
  const map=new Map(data.cards.map(x=>[x.id,x]))
- editions=Array.from({length:1000},(_,i)=>{const x=map.get(i+1);return {id:i+1,...x,status:!x?'Unminted':x.k==null?'Minted':'Revealed'}})
+ editions=Array.from({length:pos.on?pos.size:1000},(_,i)=>{const x=map.get(i+1);return {id:i+1,...x,status:!x?'Unminted':x.k==null?'Minted':'Revealed'}})
  renderGrid()
 }
 setInterval(()=>{if(!inlineCard&&!document.hidden&&!$('#explore').hidden&&(!tab||tab==='stats'))explore(tab)},60000)
-onhashchange=route;route()
+window.refreshChain=route
+onhashchange=route
+pos.ready.then(route)
+setInterval(async()=>{
+ if(!pos.on||!pos.connected||playing||window.minting||document.hidden)return
+ if(location.hash.startsWith('#sealed/')&&$('#result h1'))await route()
+ else if(location.hash==='#collection'){
+ const seq=request,state=await api('state')
+ if(seq===request&&!playing&&JSON.stringify(state.items)!==JSON.stringify(items))await route()
+ }
+},12000)
 
