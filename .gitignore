@@ -6,3 +6,4 @@ node_modules/
 *.db
 *catalog*
 study.json
+direct.json

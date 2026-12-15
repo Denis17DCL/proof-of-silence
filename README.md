@@ -14,3 +14,10 @@ Open /sepolia.html in an injected Ethereum wallet. Use Sepolia test ETH only. De
 The three scenes are public and sequential. Reveal changes tokenURI and emits MetadataUpdate. The silent player measures elapsed time. The contract defines zero samples and returns inline JSON, SVG and HTML. Marketplace support is unverified. This test contract is unaudited and separate from the simulated collection.
 
 From chain/ on Linux with Node 22+, run npm ci, npm run build and npm test. The build compiles Silence.sol and bundles the wallet into public/study.js. Commit that generated file after changes. The test uses an ephemeral local Anvil instance with Sepolia chain ID.
+
+## Direct funding study
+Open /direct.html with an injected standard Sepolia EOA. Deploy a separate contract once. The creator can then request one NFT at a time until 100 are minted. Click Get quote, then Mint. A legacy gas price is quoted for 60 seconds. If the wallet changes it, re-quote. The offer sets odds using the Sepolia ETH/USD feed and is returned in the same transaction. The native Chainlink wrapper receives its execution-time quote. The buyer pays that fee and transaction gas. Do not use a wallet that rejects native refunds or ERC721 transfers.
+
+A single pending request blocks further mints until fulfillment. No rerolls. Public category samples repeat across editions. The authenticated callback assigns a unique slot and emits MetadataUpdate. Reveal displays the result locally. This is an unaudited experiment without production payments, private catalog or recovery from failed callbacks.
+
+From chain/ run node build-direct.js. To test locally, start Anvil on port 18559 with a Sepolia fork, then node fork-direct.js. The test uses local-only state changes to model a plain EOA and simulate delivery from the wrapper after exercising the actual forked request path.
