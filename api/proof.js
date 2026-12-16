@@ -1,11 +1,10 @@
 import {get,put,head,list} from '@vercel/blob'
 import {randomBytes,randomInt,createHash} from 'node:crypto'
-import {gunzipSync} from 'node:zlib'
-const catalog=JSON.parse(gunzipSync(Buffer.from(process.env.SILENCE_CATALOG,'base64')).toString())
+import {read} from '../vault.js'
 const uid=()=>randomBytes(24).toString('hex')
 const hash=s=>createHash('sha256').update(s).digest('hex')
 function details(p){
- const {key,line,...meta}=catalog[p.i]
+ const {key,line,...meta}=read('demo/'+p.i)
  return meta
 }
 const marker=p=>'reveals/'+hash(p.owner+':'+p.key)+'.json'
@@ -61,7 +60,8 @@ export default async function handler(req,res){
  result=db.ms+=ms
  }else if(op==='state'){
  const remaining=[250,250,200,150,80,10,9,1,50]
- rows.forEach(p=>remaining[catalog[p.i].k]--)
+ const readInventory=read('inventory')
+ rows.forEach(p=>remaining[readInventory[p.i]]--)
  return send(200,{items:mine.reverse().map(p=>({...p.open?details(p):{},key:p.key,price:p.price,plays:p.personalPlays??p.plays??0})),remaining:mine.some(p=>!p.open)?null:remaining})
  }else if(op==='explore'){
  const top=rows.filter(p=>p.plays).sort((a,b)=>b.plays-a.plays)[0]
@@ -73,7 +73,7 @@ export default async function handler(req,res){
  if(pending)return send(200,{key:pending.key})
  if(rows.length>=1000)return send(409,{})
  const used=new Set(rows.map(p=>p.i)),b=Math.log10(Math.min(100,price))
- const weights=catalog.map((x,i)=>used.has(i)?0:[1,1,1,1,1,1+1.5*b,1+2*b,1+4*b,1][x.k])
+ const weights=read('inventory').map((x,i)=>used.has(i)?0:[1,1,1,1,1,1+1.5*b,1+2*b,1+4*b,1][x])
  let v=randomInt(2**40)/2**40*weights.reduce((a,b)=>a+b,0)
  const i=weights.findIndex(w=>(v-=w)<0)
  if(i<0)continue
@@ -88,7 +88,7 @@ export default async function handler(req,res){
   p.open=true
   p.personalPlays=(p.personalPlays??p.plays??0)+Number(p.owner===owner)
   p.plays=(p.plays||0)+1
-  result={line:catalog[p.i].line}
+  result={line:read('demo/'+p.i).line}
  }
  else return send(403,{})
  }

@@ -4,16 +4,11 @@ import v31 from '../v31-runtime.json' with {type:'json'}
 import rehearsal from '../rehearsal-runtime.json' with {type:'json'}
 import release from '../release-runtime.json' with {type:'json'}
 import runtime from '../runtime.json' with {type:'json'}
-import {library} from '../library.js'
+import {archive as load} from '../vault.js'
 import live from '../mainnet.json' with {type:'json'}
 const sepolia=new JsonRpcProvider('https://ethereum-sepolia-rpc.publicnode.com',11155111,{staticNetwork:true,batchMaxCount:5})
 import {signer,publishNext} from '../relay.js'
 const ethereum=live.address&&process.env.POS_ETHEREUM_RPC?new JsonRpcProvider(process.env.POS_ETHEREUM_RPC,1,{batchMaxCount:5}):null
-const archives=new Map()
-function load(v3){
- if(!archives.has(v3))archives.set(v3,library(process.env.SILENCE_CATALOG,v3))
- return archives.get(v3)
-}
 export default async function handler(req,res){
  try{
  const main=!!live.address&&req.query.address?.toLowerCase()===live.address.toLowerCase()

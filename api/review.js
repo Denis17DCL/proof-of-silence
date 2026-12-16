@@ -1,17 +1,15 @@
 import {verifyMessage} from 'ethers'
 import {randomBytes,createHmac} from 'node:crypto'
-import {gunzipSync} from 'node:zlib'
-import {library} from '../library.js'
-import {edition} from '../edition.js'
+import {read,archive,derive} from '../vault.js'
 const owner='0xec9009baf888e3920af15e11b2181b2a146b22e0'
 const origin='https://proof-of-silence.vercel.app'
 export default function handler(req,res){
  res.setHeader('Cache-Control','private, no-store')
  res.setHeader('X-Content-Type-Options','nosniff')
  if(req.method!=='POST'||req.headers.origin!==origin)return res.status(403).end()
- const secret=process.env.SILENCE_CATALOG
+ const secret=process.env.POS_WORKS_KEY
  if(!secret)return res.status(503).end()
- const sign=s=>createHmac('sha256',secret).update('review:'+s).digest('hex')
+ const sign=s=>createHmac('sha256',derive(secret,'challenge')).update('review:'+s).digest('hex')
  const cookie=(v,age)=>res.setHeader('Set-Cookie','__Host-review='+v+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+age)
  const msg=nonce=>origin+'\nRead the private Proof of Silence catalog.\nNo transaction or spending permission.\nChallenge: '+nonce
  if(req.body?.action==='challenge'){
@@ -27,11 +25,14 @@ export default function handler(req,res){
  if(req.body.action==='proof'){
   const slot=req.body.slot
   if(!Number.isInteger(slot)||slot<1||slot>1000)return res.status(400).end()
-  const {body,salt,proof}=library(secret,true).get(slot)
+  console.info("Owner publication proof",slot)
+  const {body,salt,proof}=archive(true).get(slot)
   return res.json({body,salt,proof})
  }
- const catalog=gunzipSync(Buffer.from(secret,'base64'))
- const rows=edition(catalog,req.body.version??1)
+ const version=req.body.version??1
+ if(![1,2,3].includes(version))return res.status(400).end()
+ console.info('Owner catalog review',version)
+ const rows=read('review/'+version)
  return res.json(rows)
  }catch{return res.status(403).end()}
 }

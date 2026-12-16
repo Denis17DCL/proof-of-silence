@@ -42,6 +42,7 @@ export async function publishNext(c,archive,w,expectedCreator,main=false){
   for(const [index,v] of page.entries()){
    if(v>>255n)continue
    const id=start+index,slot=Number(v>>160n&65535n)
+   console.info("Publication record requested",chainId,id)
    const {body,salt,proof}=archive.get(slot)
    const budget=await c.prepaid(id,at)
    if(!budget||budget>100000000000000000n)return {state:'limit',id}
