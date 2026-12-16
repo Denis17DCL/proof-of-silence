@@ -1,6 +1,7 @@
 import {verifyMessage} from 'ethers'
 import {randomBytes,createHmac} from 'node:crypto'
 import {gunzipSync} from 'node:zlib'
+import {library} from '../library.js'
 import {edition} from '../edition.js'
 const owner='0xec9009baf888e3920af15e11b2181b2a146b22e0'
 const origin='https://proof-of-silence.vercel.app'
@@ -23,6 +24,12 @@ export default function handler(req,res){
  const id=time+'.'+random
  if(mac!==sign(id)||Date.now()-Number(time)>300000||verifyMessage(msg(id),req.body.signature).toLowerCase()!==owner)throw Error()
  cookie('',0)
+ if(req.body.action==='proof'){
+  const slot=req.body.slot
+  if(!Number.isInteger(slot)||slot<1||slot>1000)return res.status(400).end()
+  const {body,salt,proof}=library(secret,true).get(slot)
+  return res.json({body,salt,proof})
+ }
  const catalog=gunzipSync(Buffer.from(secret,'base64'))
  const rows=edition(catalog,req.body.version??1)
  return res.json(rows)

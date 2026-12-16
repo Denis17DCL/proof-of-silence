@@ -1,4 +1,5 @@
 import {JsonRpcProvider,Contract,keccak256,getAddress} from 'ethers'
+import v4 from '../v4-runtime.json' with {type:'json'}
 import v31 from '../v31-runtime.json' with {type:'json'}
 import rehearsal from '../rehearsal-runtime.json' with {type:'json'}
 import release from '../release-runtime.json' with {type:'json'}
@@ -26,7 +27,7 @@ export default async function handler(req,res){
  const addr=getAddress(req.query.address)
  const blockTag=await rpc.getBlockNumber()
  const code=await rpc.getCode(addr,blockTag)
- const v3=keccak256(code)===release.hash||(!main&&[v31.hash,rehearsal.hash].includes(keccak256(code)))
+ const v3=keccak256(code)===release.hash||(!main&&[v4.hash,v31.hash,rehearsal.hash].includes(keccak256(code)))
  if(!v3&&(main||keccak256(code)!==runtime.hash))return res.status(403).json({error:'Unknown collection'})
  const c=new Contract(addr,['function treasury() view returns(address)','function publish(uint256,string,bytes32,bytes32[10]) payable','function processed() view returns(uint)','function prepaid(uint) view returns(uint)','function relay() view returns(address)','function creator() view returns(address)','function supply() view returns(uint)','function page(uint,uint) view returns(uint[])','function root() view returns(bytes32)'],rpc)
  const [creator,n,root]=await Promise.all([c.creator({blockTag}),c.supply({blockTag}),c.root({blockTag})])

@@ -9,11 +9,13 @@ const c=await new ContractFactory(a.abi,a.bytecode,user).deploy(Wallet.createRan
 await c.waitForDeployment()
 assert.equal(keccak256(await p.getCode(c.target)),a.hash)
 await (await c.setSale(true,{gasLimit:100000})).wait()
-const g=BigInt(await p.send('eth_gasPrice',[]))*2n+1000000000n
-const [price,fee]=await c.quote(g)
-console.log('Quote',price,fee,g)
-const art=10n**28n/price+1n,reserve=3200000n*g
-const r=await (await c.mint(art,reserve,{gasLimit:3000000,value:art+fee+reserve,gasPrice:g,type:0})).wait()
+const {dynamicQuote}=await import('./fees.js')
+const {art,reserve,opts}=await dynamicQuote(p,c,100,3200000n)
+const r=await (await c.mint(art,reserve,opts)).wait()
+assert.equal(r.type,2)
+assert.equal(await c.prepaid(1),3200000n*r.gasPrice)
+assert(r.gasPrice<=opts.maxFeePerGas)
+console.log('type 2, cap, effective',opts.maxFeePerGas,r.gasPrice)
 assert.equal(r.status,1)
 const request=r.logs.filter(l=>l.address===c.target).map(l=>c.interface.parseLog(l)).find(e=>e?.name==='Requested').args.requestId
 assert(request>0n)

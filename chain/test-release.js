@@ -136,3 +136,16 @@ assert.equal(last.id,5)
 assert.equal((await p.getTransactionReceipt(last.hash)).status,1)
 assert.equal(await p.getBalance(c.target),0n)
 console.log('Escrow isolation PASS')
+for(const base of [1n,4n,2n]){
+ const price=base*1000000000n
+ await p.send('anvil_setNextBlockBaseFeePerGas',['0x'+price.toString(16)])
+ const cap=5000000000n,tip=200000000n,maximum=cap*3200000n
+ const tx=await c.connect(users[2]).mint(10n**15n,maximum,{type:2,maxFeePerGas:cap,maxPriorityFeePerGas:tip,gasLimit:1800000n,value:10n**15n+maximum+1000n})
+ const r=await tx.wait()
+ assert.equal(r.type,2)
+ assert.equal(r.gasPrice,price+tip)
+ const locked=await c.prepaid(await c.supply())
+ assert.equal(locked,3200000n*r.gasPrice)
+ assert.equal(r.logs.map(x=>c.interface.parseLog(x)).find(x=>x.name==='Refunded').args.amount,maximum-locked)
+ console.log('EIP-1559 PASS',price,r.gasPrice)
+}

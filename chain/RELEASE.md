@@ -1,4 +1,4 @@
-# Proof of Silence V4 release candidate
+# Proof of Silence V5 release candidate
 
 Sales start closed. No Ethereum mainnet address is configured. The release contract has not received an independent audit. The old demo and Sepolia contracts keep their original archive. The review page uses version 3.
 
@@ -45,3 +45,9 @@ Monitor the ordered queue. After out-of-order callbacks, settle any ready backlo
 ## Older contracts
 
 V3 and V3.1 already deployed retain their direct publisher advances. V3 on Sepolia at 0xEb9bE2D6e9c3aD625a86784fbf3cbf0505CFdc6A requires 1,600,000 units. The client doubles the suggested price there. The historical subsidy from publisher surplus is disabled. The original V3 source is chain/Release.sol at 1169d9e. V3.1 is at c0389dd. New deployments use V4 and the third editorial archive.
+
+## V5 mint pricing and V4 recovery
+
+V5 uses type 2 mint transactions. The cap is three times the current base fee plus the priority fee, limited to 10 gwei. The frontend quotes VRF and maximum escrow at that cap. The contract pays the wrapper and locks 3,200,000 times the effective inclusion price. Excess is returned in the same transaction or credited if rejected. A fee increase beyond the approved cap can still revert. V4 remains a distinct deployment with fixed mint pricing. The publication server still submits legacy transactions.
+
+On Sepolia the creator can choose Publish as creator for an assigned, underfunded edition. The wallet signs the private catalog challenge to receive a proof. If needed, the original payer can top up that edition's escrow. The creator submits publish with zero ETH. The contract verifies the proof, compensates the sender using the existing formula and refunds the original payer. No publisher deposit is needed for this path. The deployed publisher address is fixed. Use an independently controlled signing wallet and verify key custody before any production deployment.

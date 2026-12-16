@@ -92,9 +92,11 @@ contract Release is ERC721,ERC2981,ReentrancyGuard {
         return bits*301030>>20;
     }
  uint public constant publicationGas=3200000;
- function mint(uint art,uint reserve) external payable nonReentrant {
+ function mint(uint art,uint reserveCap) external payable nonReentrant {
   require(saleOpen,"Sale closed");
-  require(tx.gasprice>0 && tx.gasprice<=10 gwei && reserve==publicationGas*tx.gasprice,"Refresh gas");
+  // GASPRICE is the effective price at inclusion for EIP-1559 transactions.
+  uint reserve=publicationGas*tx.gasprice;
+  require(reserve>0 && reserve<=reserveCap && reserveCap<=publicationGas*10 gwei,"Refresh gas");
   require(supply<1000);
   uint usd=art*price()/1e8;
   uint fee=wrapper.calculateRequestPriceNative(limit,1);
@@ -111,7 +113,7 @@ contract Release is ERC721,ERC2981,ReentrancyGuard {
   (bool sent,)=treasury.call{value:art}("");require(sent);
   uint excess=msg.value-art-fee-reserve;
   if(excess!=0){
-   (bool ok,)=payable(msg.sender).call{value:excess}("");require(ok);
+   refund(id,excess);
   }
  }
  function rawFulfillRandomWords(uint requestId,uint256[] calldata words) external {
@@ -200,14 +202,15 @@ contract Release is ERC721,ERC2981,ReentrancyGuard {
   require(paid);
   emit PublicationPaid(id,cost);
   uint remainder=budget-cost;
-  if(remainder!=0){
-   address payable payer=buyer[id];
-   (bool ok,)=payer.call{value:remainder,gas:20000}("");
-   if(ok)emit Refunded(id,remainder);
-   else {
-    refundCredit[payer]+=remainder;
-    emit RefundDeferred(id,payer,remainder);
-   }
+  if(remainder!=0)refund(id,remainder);
+ }
+ function refund(uint id,uint amount) private {
+  address payable payer=buyer[id];
+  (bool ok,)=payer.call{value:amount,gas:20000}("");
+  if(ok)emit Refunded(id,amount);
+  else {
+   refundCredit[payer]+=amount;
+   emit RefundDeferred(id,payer,amount);
   }
  }
  function sampleAt(uint index) external pure returns(int16){
