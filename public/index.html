@@ -20,6 +20,8 @@ p{font:14px/1.55 Arial;color:#a3b0ad}label{display:flex;align-items:center;font:
 #presets{display:flex;gap:8px;margin:18px 0}#presets button,.cta{border-radius:40px;width:auto;padding:10px 18px;font:14px Arial;height:auto;border:1px solid #344440}
 .cta{display:inline-block;background:var(--mint);color:#071310;padding:16px 32px;text-align:center;font-weight:bold;margin-top:10px}.cta:hover{background:#d5fff1;color:black}#buy{width:100%}button:disabled{opacity:.4}
 #form p:last-child,#odds p{font:12px/1.6 Arial}#bars{margin:20px 0 26px}.row{display:flex;justify-content:space-between;margin:19px 0 9px;font:15px Arial}.row strong{font:13px monospace}.bar{height:2px;background:#23302d}.bar div{height:100%;background:var(--mint)}
+#waitClock{display:block;color:var(--mint);font:clamp(56px,10vw,88px)/1.2 Georgia,serif;font-variant-numeric:tabular-nums;margin:28px auto 8px}
+#waitLabel{display:block;margin-bottom:30px}
 #result{grid-column:1/-1;text-align:center}#result a{margin:10px}#items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:14px;margin:28px auto}.piece{padding:24px;border:1px solid #263431;border-radius:16px;background:#0d1212;font:23px Georgia}.piece:hover{border-color:var(--mint)}.piece img,#result img{width:160px;display:block;margin:auto}.piece small{display:block;margin:12px 0}
 @media(max-width:740px){header{flex-wrap:wrap;padding:16px}.links{order:3;width:100%;justify-content:center}#mint{grid-template-columns:1fr;max-width:460px}select{position:static}footer{gap:10px;flex-direction:column}#presets button{flex:1;padding:10px}b{font-size:17px}}
 .traits{max-width:420px;margin:14px auto;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.traits span{border:1px solid #293632;border-radius:16px;padding:7px 12px;color:#b1bcb8;font:12px Arial}#result button{margin:10px auto}.piece img{width:130px}#notice{color:#ffc09b;text-align:center} 
@@ -228,4 +230,4 @@ ctx.lineTo(400+r*Math.cos(a),400+r*Math.sin(a))}
 ctx.strokeStyle='rgba(165,248,220,'+(.18+.42*Math.sin(j*.05)**2)+')';ctx.stroke()}
 ctx.fillStyle='#abf6db';ctx.beginPath();ctx.arc(400,400,6,0,7);ctx.fill()}
 let sent=0;elapsed=0;draw();setInterval(()=>{if(playing)draw()},50)
-</script><script src="full.js?v=46d51a44924d"></script><script src="app.js?v=1a4deda04e66"></script></html>
+</script><script src="full.js?v=871d57d4e187"></script><script src="app.js?v=023f7b502826"></script></html>

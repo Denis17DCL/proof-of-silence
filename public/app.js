@@ -76,7 +76,7 @@ order.onchange=()=>{
  renderCollection()
 }
 function card(x){
- if(!x.id&&pos.manual)return '<div class="piece"><a href="#sealed/'+x.key+'"><small>SEALED · #'+Number(x.key)+'</small><img alt="" src="'+art+'">Proof of Silence<small>'+(x.slot?'INSCRIBE →':'WAITING FOR CHAINLINK')+'</small></a></div>'
+ if(!x.id&&pos.manual)return '<div class="piece"><a href="#sealed/'+x.key+'"><small>SEALED · #'+Number(x.key)+'</small><img alt="" src="'+art+'">Proof of Silence<small>'+(x.slot?'INSCRIBE →':'PLEASE REMAIN SILENT…')+'</small></a></div>'
  if(!x.id)return '<div class="piece"><a href="#sealed/'+x.key+'"><small>SEALED</small><img alt="" src="'+art+'">Unrevealed silence<small>REVEAL →</small></a></div>'
  return `<div class="piece"><div><small>PROOF OF SILENCE ${number(x)}</small><div class="artwork">${x.k===7?'':'<img alt="" src="'+art+'" style="filter:hue-rotate('+hue[x.k]+'deg)">'}</div>${names[x.k]} Silence</div><button class="quick" data-id="${x.id}" data-number="${number(x)}" aria-label="Play ${number(x)}">▶</button><div class="clock">00:00 / 00:30</div><div class="scene" aria-live="polite"></div><div class="facts">${facts(x)}</div>${traits(x)}</div>`
 }
@@ -133,13 +133,41 @@ buy.onclick=async()=>{
  window.minting=true;buy.textContent='Minting…'
  try{
  const minted=await api('mint',{price:price.value})
+ if(pos.on)waitStart(minted.key,true)
  location.hash='sealed/'+minted.key
  }catch(e){if(pos.on&&!$('#mintStatus').textContent){$('#mintStatus').hidden=false;$('#mintStatus').textContent=e.message}}finally{window.minting=false;odds()}
 }
+const waitStarts=new Map()
+function waitStart(id,fresh=false){
+ const key='pos.wait.'+pos.target.toLowerCase()+'.'+id
+ let start=waitStarts.get(key)
+ if(!fresh&&!start)try{start=Number(localStorage.getItem(key))}catch{}
+ if(fresh||!start||start>Date.now()){
+  start=Date.now()
+  try{localStorage.setItem(key,String(start))}catch{}
+ }
+ waitStarts.set(key,start)
+ return start
+}
+function tickWait(){
+ const clock=$('#waitClock')
+ if(!clock||$('#mint').hidden)return
+ const left=60-Math.floor((Date.now()-Number(clock.dataset.start))/1000)
+ const seconds=Math.abs(left)
+ const pad=n=>String(n).padStart(2,'0')
+ clock.textContent=(left<0?'+':'')+pad(Math.floor(seconds/60))+':'+pad(seconds%60)
+ $('#waitLabel').textContent=left>=0?'Estimated time remaining':'Beyond the estimate · still waiting'
+}
+setInterval(tickWait,1000)
 function showResult(x){
  if(pos.on){
  const panel=$('#result')
- panel.innerHTML='<small>'+(pos.main?'ETHEREUM':'SEPOLIA')+' · #'+Number(x.key)+'</small><h1>Waiting for Chainlink</h1><p>Keep this page open or return to My Collection.</p><a href="#collection">My Collection</a>'
+ panel.innerHTML='<small>'+(pos.main?'ETHEREUM':'SEPOLIA')+' · #'+Number(x.key)+'</small><h1>Please remain silent…</h1><p>Keep this page open or return to My Collection.</p><a href="#collection">My Collection</a>'
+ if(!x.slot){
+  panel.querySelector('h1').insertAdjacentHTML('afterend','<time id="waitClock" role="timer"></time><small id="waitLabel"></small>')
+  $('#waitClock').dataset.start=waitStart(x.key)
+  tickWait()
+ }
  if(x.slot&&!pos.manual){
  panel.querySelector('h1').textContent=pos.main?'Publishing on Ethereum':'Publishing on Sepolia'
  panel.querySelector('p').textContent='Automatic publication · Keep this page open or return later. No further signature needed.'
