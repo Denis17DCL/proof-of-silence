@@ -43,9 +43,23 @@ export async function publishNext(c,archive,w,expectedCreator,main=false){
  const estimate=await rpc.estimateGas({...base,from:w.address,value:1n})
  const gasLimit=estimate*110n/100n+12000n
  const cost=gasLimit*gasPrice
- if(cost>budget||gasLimit>12000000n)return {state:'waiting-gas',id}
- const value=budget-cost
- const tx={...base,gasLimit,value}
+ if(gasLimit>12000000n)return {state:'limit',id}
+ let tx
+ if(cost<=budget){
+  tx={...base,gasLimit,value:budget-cost}
+ }else{
+  // Only this verified test deployment may use surplus Sepolia ETH.
+  if(main||c.target.toLowerCase()!=='0xeb9be2d6e9c3ad625a86784fbf3cbf0505cfdc6a')return {state:'waiting-gas',id}
+  const [zeroEstimate,balance]=await Promise.all([
+   rpc.estimateGas({...base,from:w.address,value:0n}),rpc.getBalance(w.address,blockTag)
+  ])
+  const limit=zeroEstimate*102n/100n+3000n
+  const price=gasPrice+gasPrice/100n
+  const required=limit*price
+  if(limit>3000000n||required>budget+10000000000000n||required>balance)
+   return {state:'waiting-gas',id,shortfall:String(required>balance?required-balance:0n)}
+  tx={...base,gasLimit:limit,gasPrice:price,value:0n}
+ }
  await rpc.call({...tx,from:w.address})
  const sent=await rpc.broadcastTransaction(await w.signTransaction(tx))
  return {state:'submitted',id,hash:sent.hash}
