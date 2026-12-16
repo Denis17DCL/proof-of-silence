@@ -1,3 +1,5 @@
+import ritual from '../ritual-runtime.json' with {type:'json'}
+import {holderProof} from '../holder.js'
 import {JsonRpcProvider,Contract,keccak256,getAddress} from 'ethers'
 import v4 from '../v4-runtime.json' with {type:'json'}
 import v31 from '../v31-runtime.json' with {type:'json'}
@@ -14,6 +16,7 @@ export default async function handler(req,res){
  const main=!!live.address&&req.query.address?.toLowerCase()===live.address.toLowerCase()
  const rpc=main?ethereum:sepolia
  if(!rpc)throw Error('RPC unavailable')
+ if(req.query.health==='ritual')return res.json({root:load(true).root,hash:ritual.hash})
  if(req.query.health==='publisher'){
   const v5=req.query.version==="5"
   if(v5&&!main&&!process.env.POS_SEPOLIA_RELAY_V5)return res.status(503).json({error:"V5 signer not configured"})
@@ -25,7 +28,8 @@ export default async function handler(req,res){
  const addr=getAddress(req.query.address)
  const blockTag=await rpc.getBlockNumber()
  const code=await rpc.getCode(addr,blockTag)
- const v3=keccak256(code)===release.hash||(!main&&[v4.hash,v31.hash,rehearsal.hash].includes(keccak256(code)))
+ const manual=!main&&keccak256(code)===ritual.hash
+ const v3=manual||keccak256(code)===release.hash||(!main&&[v4.hash,v31.hash,rehearsal.hash].includes(keccak256(code)))
  if(!v3&&(main||keccak256(code)!==runtime.hash))return res.status(403).json({error:'Unknown collection'})
  const c=new Contract(addr,['function treasury() view returns(address)','function publish(uint256,string,bytes32,bytes32[10]) payable','function processed() view returns(uint)','function prepaid(uint) view returns(uint)','function relay() view returns(address)','function creator() view returns(address)','function supply() view returns(uint)','function page(uint,uint) view returns(uint[])','function root() view returns(bytes32)'],rpc)
  const [creator,n,root]=await Promise.all([c.creator({blockTag}),c.supply({blockTag}),c.root({blockTag})])
@@ -34,6 +38,12 @@ export default async function handler(req,res){
  const archive=load(v3)
  if(root!==archive.root)throw Error()
  if(req.method==='POST'){
+  if(manual){
+   res.setHeader('Cache-Control','private, no-store')
+   if(req.headers['x-pos-action']!=='inscribe'||req.headers.origin!=='https://proof-of-silence.vercel.app')return res.status(403).end()
+   const data=await holderProof(c,blockTag,req.body,archive)
+   return data?res.json(data):res.status(403).end()
+  }
   if(req.headers['x-pos-action']!=='publish')return res.status(400).end()
   return res.json(await publishNext(c,archive,signer(main,keccak256(code)===release.hash),creator,main))
  }

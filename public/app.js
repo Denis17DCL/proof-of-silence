@@ -68,7 +68,7 @@ function renderCollection(){
  if(key==='recent')return 0
  return (key==='plays'||key==='price')?b[key]-a[key]:a[key]-b[key]
  })
- $('#items').innerHTML=items.length?sorted.map(card).join(''):'<div><img width="180" alt="" src="'+art+'"><p>Mint and reveal a piece to unlock listening.</p></div>'
+ $('#items').innerHTML=items.length?sorted.map(card).join(''):'<div><img width="180" alt="" src="'+art+'"><p>Mint a piece to begin your collection.</p></div>'
 }
 order.onchange=()=>{
  try{localStorage.setItem('proof.order',order.value)}catch{}
@@ -76,6 +76,7 @@ order.onchange=()=>{
  renderCollection()
 }
 function card(x){
+ if(!x.id&&pos.manual)return '<div class="piece"><a href="#sealed/'+x.key+'"><small>SEALED · #'+Number(x.key)+'</small><img alt="" src="'+art+'">Proof of Silence<small>'+(x.slot?'INSCRIBE →':'WAITING FOR CHAINLINK')+'</small></a></div>'
  if(!x.id)return '<div class="piece"><a href="#sealed/'+x.key+'"><small>SEALED</small><img alt="" src="'+art+'">Unrevealed silence<small>REVEAL →</small></a></div>'
  return `<div class="piece"><div><small>PROOF OF SILENCE ${number(x)}</small><div class="artwork">${x.k===7?'':'<img alt="" src="'+art+'" style="filter:hue-rotate('+hue[x.k]+'deg)">'}</div>${names[x.k]} Silence</div><button class="quick" data-id="${x.id}" data-number="${number(x)}" aria-label="Play ${number(x)}">▶</button><div class="clock">00:00 / 00:30</div><div class="scene" aria-live="polite"></div><div class="facts">${facts(x)}</div>${traits(x)}</div>`
 }
@@ -139,7 +140,7 @@ function showResult(x){
  if(pos.on){
  const panel=$('#result')
  panel.innerHTML='<small>'+(pos.main?'ETHEREUM':'SEPOLIA')+' · #'+Number(x.key)+'</small><h1>Waiting for Chainlink</h1><p>Keep this page open or return to My Collection.</p><a href="#collection">My Collection</a>'
- if(x.slot){
+ if(x.slot&&!pos.manual){
  panel.querySelector('h1').textContent=pos.main?'Publishing on Ethereum':'Publishing on Sepolia'
  panel.querySelector('p').textContent='Automatic publication · Keep this page open or return later. No further signature needed.'
  }
@@ -195,7 +196,7 @@ async function route(){
  if(sealed?.id){
   const result=$('#result')
   result.innerHTML='<div style="max-width:460px;margin:auto">'+card(sealed)+'</div><a href="#mint">Mint again</a><a href="#collection">My Collection</a>'
-  if(pos.on){
+  if(pos.on&&!pos.manual){
  pos.controls(result,sealed)
  const reveal=document.createElement('button')
  reveal.className='cta'; reveal.textContent='Reveal silence'
@@ -285,11 +286,12 @@ async function explore(section){
  const data=await api('explore')
  if(seq!==request||inlineCard)return
  if(tab==='stats'){
- const metrics=[['Minted',data.cards.length+' / '+(pos.on?pos.size:1000)],['Revealed',data.cards.filter(x=>x.k!=null).length],['Unique holders',data.holders],['Total silence',$('#minutes').textContent+' min'],['Most listened silence',data.top?number({id:data.top[0]})+' · '+data.top[1]+' plays':'—'],['Average price of nothing',data.avg==null?'—':'$'+data.avg.toFixed(2)]]
+ const metrics=[['Minted',data.cards.length+' / '+(pos.on?pos.size:1000)],[pos.manual?'Inscribed':'Revealed',data.cards.filter(x=>x.k!=null).length],['Unique holders',data.holders],['Total silence',$('#minutes').textContent+' min'],['Most listened silence',data.top?number({id:data.top[0]})+' · '+data.top[1]+' plays':'—'],['Average price of nothing',data.avg==null?'—':'$'+data.avg.toFixed(2)]]
+ if(pos.manual)metrics.splice(2,0,['Still sealed',data.cards.filter(x=>x.k==null).length])
  guide.innerHTML='<div id="metrics">'+metrics.map(([name,v])=>'<div><small>'+name.toUpperCase()+'</small><strong>'+v+'</strong></div>').join('')+'</div><p>'+(pos.on?'Wallet holders · Plays on this device · Global minutes include previews.':'Demo activity · Holders are browser profiles.')+'</p>'
  return}
  const map=new Map(data.cards.map(x=>[x.id,x]))
- editions=Array.from({length:pos.on?pos.size:1000},(_,i)=>{const x=map.get(i+1);return {id:i+1,...x,status:!x?'Unminted':x.k==null?'Minted':'Revealed'}})
+ editions=Array.from({length:pos.on?pos.size:1000},(_,i)=>{const x=map.get(i+1);return {id:i+1,...x,status:!x?'Unminted':x.k==null?'Minted':pos.manual?'Inscribed':'Revealed'}})
  renderGrid()
 }
 setInterval(()=>{if(!inlineCard&&!document.hidden&&!$('#explore').hidden&&(!tab||tab==='stats'))explore(tab)},60000)
@@ -297,7 +299,7 @@ window.refreshChain=route
 onhashchange=route
 pos.ready.then(route)
 setInterval(async()=>{
- if(!pos.on||!pos.connected||playing||window.minting||document.hidden)return
+ if(pos.inscribing||!pos.on||!pos.connected||playing||window.minting||document.hidden)return
  if(location.hash.startsWith('#sealed/')&&$('#result h1'))await route()
  else if(location.hash==='#collection'){
  const seq=request,state=await api('state')

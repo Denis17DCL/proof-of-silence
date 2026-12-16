@@ -1,5 +1,7 @@
 import {v5Publisher} from '../sepolia-v5.js'
 import {BrowserProvider,Contract,ContractFactory,formatEther,keccak256,getAddress} from 'ethers'
+import ritual from './ritual.json'
+import {requestText} from '../ritual-message.js'
 import full from './full.json'
 import release from './release.json'
 import {dynamicQuote} from './fees.js'
@@ -23,7 +25,7 @@ const target=legacyMode?old:selected
 const on=main||params.has('release')||params.has('contract')||params.has('sepolia')||(!params.has('demo')&&!!localStorage.getItem('pos.full'))
 const el=s=>document.querySelector(s),w=window.ethereum
 const status=el('#chainStatus'),wallet=el('#wallet')
-let dynamic=false,escrow=false,publicationGas=3200000n,current=false,quoteTimer,quoteVersion=0
+let manual=false,inscribing=false,dynamic=false,escrow=false,publicationGas=3200000n,current=false,quoteTimer,quoteVersion=0
 let provider,signer,address,c,cards=[],rate=0,lock=false
 const error=e=>e.code===4001||e.code==='ACTION_REJECTED'?'Request cancelled.':e.shortMessage||e.message||'Refresh and retry.'
 async function action(fn){
@@ -51,26 +53,34 @@ async function connect(prompt){
   return
  }
  const fingerprint=keccak256(await provider.getCode(getAddress(target)))
- dynamic=fingerprint===release.hash
+ manual=!main&&fingerprint===ritual.hash
+ dynamic=manual||fingerprint===release.hash
  const activePublisher=main||dynamic?publisher:testPublisher
  escrow=dynamic||(!main&&fingerprint===v4.hash)
  current=escrow||(!main&&[previous.hash,v31.hash].includes(fingerprint))
- publicationGas=fingerprint===previous.hash?1600000n:3200000n
- const artifact=legacyMode?legacy:current?release:full
+ publicationGas=manual?0n:fingerprint===previous.hash?1600000n:3200000n
+ const artifact=manual?ritual:legacyMode?legacy:current?release:full
  if((main&&!escrow)||(!current&&fingerprint!==artifact.hash))throw Error('Unknown contract. Check the network and address.')
  c=new Contract(target,artifact.abi,signer)
  rate=Number(await c.price())/1e8
  wallet.textContent=address.slice(0,6)+'…'+address.slice(-4)+' · Refresh'
  el('#deployFull').hidden=true
- if(!legacyMode&&((await c.creator()).toLowerCase()!==owner||(await c.relay()).toLowerCase()!==activePublisher.toLowerCase())){c=null;throw Error('Unknown creator or publisher.')}
+ if(!legacyMode&&((await c.creator()).toLowerCase()!==owner||!manual&&(await c.relay()).toLowerCase()!==activePublisher.toLowerCase())){c=null;throw Error('Unknown creator or publisher.')}
  if(current){
   if(fingerprint===release.hash&&await c.publicationGas()!==publicationGas){c=null;throw Error('Publication reserve mismatch')}
   const treasury=await c.treasury()
   if((main?treasury!==live.treasury:!escrow&&treasury.toLowerCase()!==owner)||await c.root()!==manifest.root){c=null;throw Error('Release mismatch')}
-  el('#mode').textContent=(main?'Ethereum':'Sepolia')+(dynamic?' · V5':escrow?' · V4':' · V3')
+  el('#mode').textContent=(main?'Ethereum':'Sepolia')+(manual?' · V6':dynamic?' · V5':escrow?' · V4':' · V3')
   el('article p:last-child').innerHTML='<a style="color:var(--mint)" target="_blank" rel="noopener" href="'+el('#mode').href+'">Contract ↗</a>'
   el('#rate').parentNode.innerHTML=(main?'Real ETH. ':'Test ETH only. ')+'Your offer goes to the treasury. Chainlink, publication and gas are extra. Reveal needs no signature. Return to My Collection to resume publication. <span id="rate"></span>'
-  if(escrow){
+  if(manual){
+   el('#status').options[3].textContent='Inscribed'
+   el('#sortRank').options[0].textContent='Inscribed first'
+   el('#gallery p').textContent='Sealed works can be transferred. Anyone can listen after inscription.'
+   el('#odds p').textContent='Odds reflect remaining supply. Inscription is optional and paid separately.'
+   el('#rate').parentNode.innerHTML='Test ETH only. Your offer goes to the treasury. Mint includes Chainlink and network fees. Inscription is optional and costs gas separately. The assigned category can be inferred from public data. <span id="rate"></span>'
+   el('article p:nth-of-type(3)').textContent='Keep it sealed, transfer it, or inscribe its words and traits on Ethereum. Once inscribed, anyone can listen.'
+  }else if(escrow){
    const note=document.createElement('p')
    note.style.overflowWrap='anywhere'
    note.textContent='Treasury · '+treasury+' · 7.5% royalty. Each NFT holds its own publication advance. Unused funds return to the original payer.'
@@ -104,12 +114,12 @@ wallet.onclick=()=>action(async()=>{
 el('#deployFull').onclick=()=>action(async()=>{
  await check()
  if(!signer||signer.address.toLowerCase()!==owner)throw Error('Choose the creator account.')
- const health=await (await fetch('/api/editions?health=publisher&version=5')).json()
- if(health.publisher!==publisher||health.root!==manifest.root)throw Error('Check the V5 Sepolia signing key and catalog in Vercel before deploying.')
+ const health=await (await fetch('/api/editions?health=ritual')).json()
+ if(health.hash!==ritual.hash||health.root!==manifest.root)throw Error('Check the V6 contract and catalog before deploying.')
  const recipient=getAddress(el('#treasury').value.trim())
  if([publisher.toLowerCase(),owner,'0x'+'0'.repeat(40)].includes(recipient.toLowerCase()))throw Error('Choose a separate treasury wallet.')
- if(!confirm('Deploy V5 with sales closed, 7.5% royalties and mint proceeds to '+recipient+'? Deploy a new 1,000-piece Sepolia test collection? A dedicated Sepolia publisher writes the metadata. This costs test gas.'))return
- const instance=await new ContractFactory(release.abi,release.bytecode,signer).deploy(publisher,recipient)
+ if(!confirm('Deploy V6 with sales closed, 7.5% royalties and mint proceeds to '+recipient+'? Deploy a new 1,000-piece Sepolia test collection? Only the current holder can inscribe the work. This costs test gas.'))return
+ const instance=await new ContractFactory(ritual.abi,ritual.bytecode,signer).deploy(recipient)
  status.textContent='Deploying '+instance.target
  await instance.waitForDeployment()
  location.href=url(instance.target)
@@ -182,7 +192,7 @@ async function sync(){
    tools.append(b)
   }
  }
- if(cards.some(x=>x.slot&&!x.published)){
+ if(!manual&&cards.some(x=>x.slot&&!x.published)){
   const r=await fetch('/api/editions?address='+encodeURIComponent(target),{method:'POST',headers:{'x-pos-action':'publish'}})
   const result=await r.json()
   const info=document.createElement('span');tools.append(info)
@@ -250,6 +260,7 @@ function showQuote(p,art,fee,reserve,gas){
  const lines=out.querySelector('.feeLines')
  lines.replaceChildren()
  for(const [name,value] of [[current?'Mint offer':'Offer (returned)',art],['Chainlink',fee],['Publication advance',reserve],['Network gas',gas]]){
+  if(manual&&name==='Publication advance')continue
   const row=document.createElement('div')
   for(const text of [name,value==null?'At checkout':eth(value),value==null?'—':dollars(value)]){
    const cell=document.createElement('span')
@@ -258,7 +269,7 @@ function showQuote(p,art,fee,reserve,gas){
   }
   lines.append(row)
  }
- out.querySelector('.feeNote').textContent=(main?'Ethereum':'Sepolia test ETH')+' · '+(reserve?'Before any advance refund. ':'')+(escrow?'Unused funds return to the payer after publication. The charge includes 70,000 gas units for overhead. ':reserve?'The publisher returns any advance above the buffered gas estimate if your wallet accepts it. ':'')+(dynamic?'EIP-1559 ceiling. Unused mint funding returns at inclusion. ':escrow&&!main?'Sepolia quote includes a base fee buffer. Do not use wallet Speed Up. ':'')+(rehearsal?'This test uses 2× the suggested gas price for publication. ':'')+(dynamic?'Keep the wallet fee cap within the quote.':'Keep the quoted gas price in your wallet.')
+ out.querySelector('.feeNote').textContent=(main?'Ethereum':'Sepolia test ETH')+' · '+(reserve?'Before any advance refund. ':'')+(manual?'Optional inscription gas is separate. ':escrow?'Unused funds return to the payer after publication. The charge includes 70,000 gas units for overhead. ':reserve?'The publisher returns any advance above the buffered gas estimate if your wallet accepts it. ':'')+(dynamic?'EIP-1559 ceiling. Unused mint funding returns at inclusion. ':escrow&&!main?'Sepolia quote includes a base fee buffer. Do not use wallet Speed Up. ':'')+(rehearsal?'This test uses 2× the suggested gas price for publication. ':'')+(dynamic?'Keep the wallet fee cap within the quote.':'Keep the quoted gas price in your wallet.')
 }
 function previewCost(usd){
  if(!current||!c)return
@@ -322,7 +333,7 @@ async function mint(usd){
  if(dynamic){
   const q=await dynamicQuote(provider,c,usd,publicationGas)
   ;({g,p,fee,art,reserve,gas,opts}=q)
-  args=[art,reserve]
+  args=manual?[art]:[art,reserve]
  }else{
   g=await mintGasPrice()
   ;[p,fee]=await c.quote(g)
@@ -377,7 +388,51 @@ async function api(path,data){
  }
  }catch(e){status.textContent=error(e);throw e}
 }
+async function inscribe(id,button){
+ if(inscribing)return
+ inscribing=true
+ button.disabled=true
+ try{
+  await check()
+  const time=Date.now()
+  button.textContent='Confirm ownership in your wallet…'
+  const signature=await signer.signMessage(requestText(target,id,time))
+  const res=await fetch('/api/editions?address='+encodeURIComponent(target),{
+   method:'POST',headers:{'Content-Type':'application/json','x-pos-action':'inscribe'},
+   body:JSON.stringify({id,time,signature})
+  })
+  if(!res.ok)throw Error('Could not verify ownership. Refresh My Collection and check your wallet.')
+  const {body,salt,proof}=await res.json()
+  const args=[id,body,salt,proof]
+  await check()
+  await c.inscribe.staticCall(...args)
+  const gas=await c.inscribe.estimateGas(...args)
+  button.textContent='Review network gas in your wallet…'
+  const tx=await c.inscribe(...args,{gasLimit:gas*13n/10n,type:2})
+  button.textContent='Confirming inscription…'
+  status.textContent='Inscribing #'+id+' on Sepolia…'
+  await tx.wait()
+  status.textContent='Inscribed · #'+id
+  await window.refreshChain()
+ }finally{
+  inscribing=false
+  button.disabled=false
+  button.textContent='Inscribe my silence'
+ }
+}
 function controls(container,x){
+ if(manual&&x.slot&&!x.published){
+  container.querySelector('small').textContent+=' · SEALED'
+  container.querySelector('h1').textContent='Your silence is sealed.'
+  container.querySelector('p').textContent='Keep it sealed or transfer it. Only the current holder can permanently write the description and traits to Ethereum. Absolute Silence has no words.'
+  const b=document.createElement('button'),note=document.createElement('p')
+  b.className='cta'
+  b.textContent='Inscribe my silence'
+  note.textContent='First sign a free ownership check. The text reaches your browser before you confirm the transaction. You pay network gas only. Once inscribed, anyone can listen.'
+  b.onclick=()=>action(()=>inscribe(Number(x.key),b))
+  container.querySelector('a').before(b,note)
+  return
+ }
  if(!c||legacyMode||x.published||x.slot||address!==owner)return
  const b=document.createElement('button')
  b.className='cta';container.append(b)
@@ -393,9 +448,9 @@ function controls(container,x){
 const ready=(async()=>{
  if(!on)return
  if(setup){
-  el('#mode').textContent='V5 · Sepolia setup'
-  el('article').innerHTML='<small>CREATOR · SEPOLIA TESTNET</small><h2>Proof of Silence V5</h2><p>1,000 editions · ERC-721 · 7.5% ERC-2981 royalty</p><p>Connect the creator wallet. Deploy V5 using test ETH, then open the test sale on the new contract page.</p><label>Separate treasury for mint proceeds and royalties<input style="width:100%;box-sizing:border-box" id="treasury" value="0xF501022BE01Ef2bdF48974d98BaDb1E8C0eF61a5" placeholder="0x…" autocomplete="off"></label><p style="overflow-wrap:anywhere">Publisher · '+publisher+'<br>Fund this wallet with test ETH for gas before opening sales. The contract reimburses confirmed publications.</p><p>Catalog commitment</p><p style="overflow-wrap:anywhere">'+manifest.root+'</p>'
-  el('#deployFull').textContent='Deploy V5 · Sepolia'
+  el('#mode').textContent='V6 · Sepolia setup'
+  el('article').innerHTML='<small>CREATOR · SEPOLIA TESTNET</small><h2>Proof of Silence V6</h2><p>1,000 editions · ERC-721 · 7.5% ERC-2981 royalty</p><p>Connect the creator wallet. Deploy V6 using test ETH, then open the test sale on the new contract page.</p><label>Separate treasury for mint proceeds and royalties<input style="width:100%;box-sizing:border-box" id="treasury" value="0xF501022BE01Ef2bdF48974d98BaDb1E8C0eF61a5" placeholder="0x…" autocomplete="off"></label><p style="overflow-wrap:anywhere">Only the current holder can inscribe a work. They pay gas at inscription. No publisher or publication advance is required.</p><p>Catalog commitment</p><p style="overflow-wrap:anywhere">'+manifest.root+'</p>'
+  el('#deployFull').textContent='Deploy V6 · Sepolia'
   el('#operator').textContent='Creator only · Test ETH · Sales start closed. Connect your wallet to deploy.'
   el('#demoLink').hidden=false
   el('#form small').textContent='SETUP ONLY · NO MINTING'
@@ -410,7 +465,7 @@ const ready=(async()=>{
  el('#form small').textContent='SEPOLIA · TEST ETH ONLY'
  el('#collection small').textContent='SEPOLIA · WALLET'
  el('#personal').nextElementSibling.querySelector('[value="rank"]').disabled=legacyMode
- el('#rate').parentNode.innerHTML='Offer refunded · Pay Chainlink and gas in test ETH. '+(legacyMode?'Creator-only study.':'Includes a publication advance. Reveal needs no signature. Keep this page open or return to resume publication. Unused gas allowance above the buffered estimate is returned if accepted.')+' Odds are estimates until pending requests settle. <span id="rate"></span>'
+ el('#rate').parentNode.innerHTML='Test ETH only. '+(legacyMode?'Creator-only study.':'Connect to see the fees and inscription terms for this contract.')+' Odds are estimates until pending requests settle. <span id="rate"></span>'
  el('footer').lastChild.textContent='SEPOLIA'
  if(main){
   el('#form small').textContent='ETHEREUM MAINNET · REAL ETH'
@@ -422,4 +477,4 @@ const ready=(async()=>{
  }
  if(w&&(await w.request({method:'eth_accounts'})).length&&await w.request({method:'eth_chainId'})===network)await connect(false)
 })().catch(e=>status.textContent=error(e))
-window.pos={get queued(){return queued},previewCost,main,get current(){return main||current},on,legacyMode,api,ready,controls,target,get rate(){return rate},get connected(){return !!c},get size(){return legacyMode?100:1000}}
+window.pos={get manual(){return manual},get inscribing(){return inscribing},get queued(){return queued},previewCost,main,get current(){return main||current},on,legacyMode,api,ready,controls,target,get rate(){return rate},get connected(){return !!c},get size(){return legacyMode?100:1000}}
