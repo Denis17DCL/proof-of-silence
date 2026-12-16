@@ -12,7 +12,7 @@ await (await c.setSale(true,{gasLimit:100000})).wait()
 const g=BigInt(await p.send('eth_gasPrice',[]))*2n+1000000000n
 const [price,fee]=await c.quote(g)
 console.log('Quote',price,fee,g)
-const art=10n**28n/price+1n,reserve=1600000n*g
+const art=10n**28n/price+1n,reserve=3200000n*g
 const r=await (await c.mint(art,reserve,{gasLimit:3000000,value:art+fee+reserve,gasPrice:g,type:0})).wait()
 assert.equal(r.status,1)
 const request=r.logs.filter(l=>l.address===c.target).map(l=>c.interface.parseLog(l)).find(e=>e?.name==='Requested').args.requestId

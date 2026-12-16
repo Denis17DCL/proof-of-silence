@@ -31,13 +31,15 @@ assert.equal(await c.supportsInterface('0x2a55205a'),true)
 assert.deepEqual([...(await c.royaltyInfo(1,10000))],[users[6].address,750n])
 assert.equal(await c.sampleAt(1322999),0n)
 await assert.rejects(c.sampleAt(1323000))
-const g=5000000000n,reserve=g*1600000n
+const g=5000000000n,reserve=g*3200000n
 function mint(i,art,r=reserve){return c.connect(users[i]).mint(art,r,{value:art+r+1000n,gasPrice:g,type:0})}
 await assert.rejects(mint(1,10n**15n))
 await assert.rejects(c.connect(users[1]).setSale(true))
 await (await c.setSale(true)).wait()
 await assert.rejects(mint(1,1n))
 await assert.rejects(mint(1,10n**15n,1n))
+assert.equal(await c.publicationGas(),3200000n)
+await assert.rejects(mint(1,10n**15n,1600000n*g))
 const initial=await p.getBalance(users[6].address)
 let total=0n
 for(let i=1;i<=4;i++){

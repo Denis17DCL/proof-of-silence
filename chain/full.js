@@ -1,6 +1,7 @@
 import {BrowserProvider,Contract,ContractFactory,formatEther,keccak256,getAddress} from 'ethers'
 import full from './full.json'
 import release from './release.json'
+import previous from '../rehearsal-runtime.json'
 import manifest from '../release-runtime.json'
 import legacy from './direct.json'
 import live from '../mainnet.json'
@@ -18,7 +19,7 @@ const target=legacyMode?old:selected
 const on=main||params.has('release')||params.has('contract')||params.has('sepolia')||(!params.has('demo')&&!!localStorage.getItem('pos.full'))
 const el=s=>document.querySelector(s),w=window.ethereum
 const status=el('#chainStatus'),wallet=el('#wallet')
-let current=false,quoteTimer,quoteVersion=0
+let publicationGas=3200000n,current=false,quoteTimer,quoteVersion=0
 let provider,signer,address,c,cards=[],rate=0,lock=false
 const error=e=>e.code===4001||e.code==='ACTION_REJECTED'?'Request cancelled.':e.shortMessage||e.message||'Refresh and retry.'
 async function action(fn){
@@ -46,7 +47,8 @@ async function connect(prompt){
   return
  }
  const fingerprint=keccak256(await provider.getCode(getAddress(target)))
- current=fingerprint===release.hash
+ current=fingerprint===release.hash||(!main&&fingerprint===previous.hash)
+ publicationGas=fingerprint===previous.hash?1600000n:3200000n
  const artifact=legacyMode?legacy:current?release:full
  if((main&&!current)||fingerprint!==artifact.hash)throw Error('Unknown contract. Check the network and address.')
  c=new Contract(target,artifact.abi,signer)
@@ -55,6 +57,7 @@ async function connect(prompt){
  el('#deployFull').hidden=address!==owner||!legacyMode
  if(!legacyMode&&((await c.creator()).toLowerCase()!==owner||(await c.relay()).toLowerCase()!==publisher.toLowerCase())){c=null;throw Error('Unknown creator or publisher.')}
  if(current){
+  if(fingerprint===release.hash&&await c.publicationGas()!==publicationGas){c=null;throw Error('Publication reserve mismatch')}
   if((await c.treasury()).toLowerCase()!==(main?live.treasury.toLowerCase():owner)||await c.root()!==manifest.root){c=null;throw Error('Release mismatch')}
   el('#mode').textContent=main?'Ethereum · V3':'Sepolia · V3'
   el('article p:last-child').innerHTML='<a style="color:var(--mint)" target="_blank" rel="noopener" href="'+el('#mode').href+'">V3 contract ↗</a>'
@@ -86,7 +89,7 @@ el('#deployFull').onclick=()=>action(async()=>{
  if(!signer||signer.address.toLowerCase()!==owner)throw Error('Choose the creator account.')
  const health=await (await fetch('/api/editions?health=publisher&version=3')).json()
  if(health.publisher!==publisher||health.root!==manifest.root)throw Error('Publisher or catalog mismatch')
- if(!confirm('Deploy V3 with sales closed, 7.5% royalties and mint proceeds to '+owner+'? Deploy a new 1,000-piece Sepolia test collection? A dedicated Sepolia publisher writes the metadata. This costs test gas.'))return
+ if(!confirm('Deploy V3.1 with sales closed, 7.5% royalties and mint proceeds to '+owner+'? Deploy a new 1,000-piece Sepolia test collection? A dedicated Sepolia publisher writes the metadata. This costs test gas.'))return
  const instance=await new ContractFactory(release.abi,release.bytecode,signer).deploy(publisher,owner)
  status.textContent='Deploying '+instance.target
  await instance.waitForDeployment()
@@ -150,7 +153,7 @@ function previewCost(usd){
    const g=await mintGasPrice()
    const [p,fee]=await c.quote(g)
    if(version!==quoteVersion)return
-   const reserve=g*1600000n
+   const reserve=g*publicationGas
    const dollars=n=>'$'+(Number(formatEther(n))*Number(p)/1e8).toFixed(2)
    out.textContent=(rehearsal?'Sepolia uses 2× the suggested gas price to fund publication. ':'')+'Chainlink ≈ '+dollars(fee)+' · Publication advance ≈ '+dollars(reserve)+' · Before gas ≈ '+dollars(fee+reserve+offer(usd,p))+'. The publisher returns the advance above its buffered gas estimate if your wallet accepts it. Final quote before signing.'
   }catch{if(version===quoteVersion)out.textContent='Fee quote unavailable. Retry before minting.'}
@@ -166,7 +169,7 @@ async function mint(usd){
  const g=await mintGasPrice()
  const [p,fee]=await c.quote(g)
  const art=offer(usd,p)
- const reserve=legacyMode?0n:g*(current?1600000n:6000000n)
+ const reserve=legacyMode?0n:g*(current?publicationGas:6000000n)
  if(!legacyMode&&(g>10000000000n||!g))throw Error('Gas outside publisher limits. Retry later.')
  const args=legacyMode?[art]:[art,reserve]
  const opts={value:art+fee+reserve,gasPrice:g,type:0}
@@ -211,7 +214,7 @@ const ready=(async()=>{
  if(setup){
   el('#mode').textContent='V3 · Sepolia setup'
   el('article').innerHTML='<small>CREATOR · SEPOLIA TESTNET</small><h2>Proof of Silence V3</h2><p>1,000 editions · ERC-721 · 7.5% ERC-2981 royalty</p><p>Connect the creator wallet. Deploy V3 using test ETH, then open the test sale on the new contract page.</p><p>Mint proceeds and royalties</p><p style="overflow-wrap:anywhere">'+owner+'</p><p>Catalog commitment</p><p style="overflow-wrap:anywhere">'+manifest.root+'</p>'
-  el('#deployFull').textContent='Deploy V3 · Sepolia'
+  el('#deployFull').textContent='Deploy V3.1 · Sepolia'
   el('#operator').textContent='Creator only · Test ETH · Sales start closed. Connect your wallet to deploy.'
   el('#demoLink').hidden=false
   el('#form small').textContent='SETUP ONLY · NO MINTING'

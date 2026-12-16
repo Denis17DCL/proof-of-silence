@@ -91,9 +91,10 @@ contract Release is ERC721,ERC2981,ReentrancyGuard {
         }
         return bits*301030>>20;
     }
+ uint public constant publicationGas=3200000;
  function mint(uint art,uint reserve) external payable nonReentrant {
   require(saleOpen,"Sale closed");
-  require(tx.gasprice>0 && tx.gasprice<=10 gwei && reserve==1600000*tx.gasprice,"Refresh gas");
+  require(tx.gasprice>0 && tx.gasprice<=10 gwei && reserve==publicationGas*tx.gasprice,"Refresh gas");
   require(supply<1000);
   uint usd=art*price()/1e8;
   uint fee=wrapper.calculateRequestPriceNative(limit,1);

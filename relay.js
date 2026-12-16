@@ -1,4 +1,5 @@
 import {Wallet,keccak256} from 'ethers'
+import rehearsal from './rehearsal-runtime.json' with {type:'json'}
 import release from './release-runtime.json' with {type:'json'}
 import runtime from './runtime.json' with {type:'json'}
 export const publisher='0x4D8C040DeE223e611c7de8Abd75C1A617812e6dc'
@@ -23,7 +24,7 @@ export async function publishNext(c,archive,w,expectedCreator,main=false){
  const [code,creator,relay,root,nonce,processed]=await Promise.all([
   rpc.getCode(c.target,blockTag),c.creator(at),c.relay(at),c.root(at),
   rpc.getTransactionCount(w.address,blockTag),c.processed(at)])
- const expected=root===release.root?release:runtime
+ const expected=root===release.root?(!main&&keccak256(code)===rehearsal.hash?rehearsal:release):runtime
  if(keccak256(code)!==expected.hash||creator.toLowerCase()!==expectedCreator.toLowerCase()||relay!==w.address||root!==archive.root)throw Error('Unverified study')
  if(!processed)return {state:'waiting'}
  if(await rpc.getTransactionCount(w.address,'pending')!==nonce)return {state:'pending'}
