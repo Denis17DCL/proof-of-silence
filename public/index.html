@@ -81,7 +81,20 @@ header .links{grid-row:3;font-size:13px;gap:8px;justify-content:space-between}
 header b{font-size:17px}
 #wallet{font-size:12px;justify-self:end}
 }
-#result button{display:block}#result button[hidden]{display:none}#proof{margin:16px 0;color:var(--mint);font:17px Georgia}#proof summary{cursor:pointer}#verified{display:block;font:13px/1.6 monospace;margin-top:10px}</style>
+#result button{display:block}#result button[hidden]{display:none}#proof{margin:16px 0;color:var(--mint);font:17px Georgia}#proof summary{cursor:pointer}#verified{display:block;font:13px/1.6 monospace;margin-top:10px}#fees{font:13px/1.5 Arial,sans-serif;font-variant-numeric:tabular-nums;color:#acb8b8;margin:18px 0 12px;text-align:left}
+#fees details{border-block:1px solid #ffffff21}
+#fees summary{display:flex;align-items:center;gap:10px;list-style:none;min-height:46px;flex-wrap:wrap}
+#fees summary::-webkit-details-marker{display:none}
+#fees summary span{margin-right:auto;color:#e2e8e7}
+#fees summary small{font:12px Arial;letter-spacing:0;color:#acb8b8}
+#fees summary:after{content:'';width:6px;height:6px;transform:rotate(45deg);border:solid currentColor;border-width:0 1px 1px 0;margin:0 4px 4px}
+#fees details[open] summary:after{transform:rotate(225deg);margin-bottom:-3px}
+.feeLines>div{display:grid;grid-template-columns:1fr auto 5em;gap:6px;padding:5px 0;font-size:12px}
+.feeLines span+span{text-align:right}
+.feeLines span:last-child{color:#eee}
+.feeNote{font-size:12px;line-height:1.6;margin:10px 0 15px}
+@media(max-width:440px){#fees summary{gap:6px}.feeLines>div{font-size:11px;grid-template-columns:1fr auto 4.5em}}
+</style>
 <header><a href="#about"><b>Proof of Silence</b></a><div class="links"><a href="#about">About</a><a href="#explore">Explore</a><a href="#mint">Mint</a><a href="#collection">My Collection</a></div><div class="total"><strong id="minutes">—</strong> min <small>GLOBAL SILENCE</small></div><div class="account"><button id="wallet" title="Connect or refresh wallet">Connect wallet</button><div><a id="mode" href="/?sepolia#mint">Demo</a><a id="demoLink" href="/?demo#about" hidden>Demo</a></div></div></header><div id="chainBar"><button id="deployFull" hidden>Deploy 1,000 · Sepolia</button><span id="operator"></span><span id="chainStatus" role="status"></span></div>
 <main id="listen" hidden><article hidden>
 <small>ABOUT THE PROJECT</small>
@@ -117,7 +130,7 @@ header b{font-size:17px}
 <label>$ <input id="price" type="number" aria-label="Amount in USD" min="1" step=".01" value="1"><strong id="eth"></strong></label>
 <div id="presets"></div>
 <div id="chance"><strong>Higher offers improve your odds</strong><p>Chance of minting Super Rare, Sacred or Absolute Silence</p><div aria-live="polite"><span id="base"></span><strong id="combined"></strong></div><p>Odds stop increasing at $100. No rarity is guaranteed.</p></div>
-<p id="fees" hidden aria-live="polite"></p>
+<div id="fees" hidden aria-live="polite"></div>
 <button class="cta" id="buy" disabled>Mint your moment of silence</button>
 <p>Simulation only · No ETH charged · 1 ETH ≈ $<span id="rate"></span></p>
 </div>
@@ -214,4 +227,4 @@ ctx.lineTo(400+r*Math.cos(a),400+r*Math.sin(a))}
 ctx.strokeStyle='rgba(165,248,220,'+(.18+.42*Math.sin(j*.05)**2)+')';ctx.stroke()}
 ctx.fillStyle='#abf6db';ctx.beginPath();ctx.arc(400,400,6,0,7);ctx.fill()}
 let sent=0;elapsed=0;draw();setInterval(()=>{if(playing)draw()},50)
-</script><script src="full.js?v=0dfb34f76130"></script><script src="app.js?v=86becbc65c0c"></script></html>
+</script><script src="full.js?v=2c5c51b7ecb8"></script><script src="app.js?v=86becbc65c0c"></script></html>

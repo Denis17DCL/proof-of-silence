@@ -181,22 +181,55 @@ async function mintGasPrice(){
  if(price>5000000000n)throw Error('Sepolia gas too high for publication. Retry later.')
  return price*2n
 }
+function showQuote(p,art,fee,reserve,gas){
+ const out=el('#fees')
+ out.hidden=false
+ const dollars=n=>{
+  const d=Number(formatEther(n))*Number(p)/1e8
+  return d>0&&d<0.01?'<$0.01':'$'+d.toFixed(2)
+ }
+ const eth=n=>Number(formatEther(n)).toLocaleString('en-US',{maximumSignificantDigits:6})+' ETH'
+ const total=(current?art:0n)+fee+reserve+(gas??0n)
+ if(!out.querySelector('details'))out.innerHTML='<details><summary><span></span><strong></strong><small></small></summary><div class="feeLines"></div><div class="feeNote"></div></details>'
+ const summary=out.querySelector('summary')
+ summary.children[0].textContent=gas==null?'Before gas':'Est. total'
+ summary.children[1].textContent='≈ '+dollars(total)
+ summary.children[2].textContent=eth(total)
+ const lines=out.querySelector('.feeLines')
+ lines.replaceChildren()
+ for(const [name,value] of [[current?'Mint offer':'Offer (returned)',art],['Chainlink',fee],['Publication advance',reserve],['Network gas',gas]]){
+  const row=document.createElement('div')
+  for(const text of [name,value==null?'At checkout':eth(value),value==null?'—':dollars(value)]){
+   const cell=document.createElement('span')
+   cell.textContent=text
+   row.append(cell)
+  }
+  lines.append(row)
+ }
+ out.querySelector('.feeNote').textContent=(main?'Ethereum':'Sepolia test ETH')+' · '+(reserve?'Before any advance refund. ':'')+(escrow?'Unused funds return to the payer after publication. The charge includes 70,000 gas units for overhead. ':reserve?'The publisher returns any advance above the buffered gas estimate if your wallet accepts it. ':'')+(rehearsal?'This test uses 2× the suggested gas price for publication. ':'')+'Keep the quoted gas price in your wallet.'
+}
 function previewCost(usd){
  if(!current||!c)return
  const version=++quoteVersion
  clearTimeout(quoteTimer)
  const out=el('#fees')
- out.hidden=false
- out.textContent=usd?'Checking current fees…':''
+ out.hidden=!usd
  if(!usd)return
+ if(out.dataset.amount!==String(usd)){
+  out.dataset.amount=String(usd)
+  if(out.querySelector('details')){
+   out.querySelector('summary span').textContent='Updating…'
+   for(const e of out.querySelectorAll('summary strong,summary small,.feeLines,.feeNote'))e.textContent=''
+  }else out.textContent='Checking current fees…'
+ }
  quoteTimer=setTimeout(async()=>{
   try{
    const g=await mintGasPrice()
    const [p,fee]=await c.quote(g)
-   if(version!==quoteVersion)return
-   const reserve=g*publicationGas
-   const dollars=n=>'$'+(Number(formatEther(n))*Number(p)/1e8).toFixed(2)
-   out.textContent=(rehearsal?'Sepolia uses 2× the suggested gas price to fund publication. ':'')+'Chainlink ≈ '+dollars(fee)+' · Publication advance ≈ '+dollars(reserve)+' · Before gas ≈ '+dollars(fee+reserve+offer(usd,p))+(escrow?'. Publication uses measured gas plus 70,000 units of overhead. Any failed refund stays claimable.':'. The publisher returns the advance above its buffered gas estimate if your wallet accepts it.')+' Final quote before signing.'
+   const reserve=g*publicationGas,art=offer(usd,p)
+   let gas
+   try{gas=g*await c.mint.estimateGas(art,reserve,{value:art+fee+reserve,gasPrice:g,type:0})}catch{}
+   if(version===quoteVersion)showQuote(p,art,fee,reserve,gas)
   }catch{if(version===quoteVersion)out.textContent='Fee quote unavailable. Retry before minting.'}
  },350)
 }
@@ -230,10 +263,7 @@ async function mint(usd){
  }else{
   ++quoteVersion
   clearTimeout(quoteTimer)
-  const fees=el('#fees')
-  fees.hidden=false
-  fees.style.whiteSpace='pre-line'
-  fees.textContent='Sepolia · Review in your wallet\n'+breakdown
+  showQuote(p,art,fee,reserve,gas*g)
  }
  const tx=await c.mint(...args,opts)
  status.textContent='Confirming mint…'
