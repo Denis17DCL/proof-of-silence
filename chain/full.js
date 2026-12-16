@@ -19,10 +19,11 @@ const setup=params.has('release')
 const main=!!live.address&&!setup&&!params.has('demo')&&!params.has('sepolia')&&(!params.has('contract')||params.get('contract').toLowerCase()===live.address.toLowerCase())
 const network=main?'0x1':'0xaa36a7'
 const publisher=main?live.publisher:v5Publisher
-const selected=main?live.address:setup?old:params.get('contract')||localStorage.getItem('pos.full')||old
+const sepoliaV6='0x92dF721D5064C5D951bb424015e6f83851894756'
+const selected=main?live.address:setup?old:params.get('contract')||sepoliaV6
 const legacyMode=selected.toLowerCase()===old.toLowerCase()
 const target=legacyMode?old:selected
-const on=main||params.has('release')||params.has('contract')||params.has('sepolia')||(!params.has('demo')&&!!localStorage.getItem('pos.full'))
+const on=main||params.has('release')||params.has('contract')||params.has('sepolia')||!params.has('demo')
 const el=s=>document.querySelector(s),w=window.ethereum
 const status=el('#chainStatus'),wallet=el('#wallet')
 let manual=false,inscribing=false,dynamic=false,escrow=false,publicationGas=3200000n,current=false,quoteTimer,quoteVersion=0
@@ -37,6 +38,9 @@ async function check(){
  if(await w.request({method:'eth_chainId'})!==network)throw Error(main?'Choose Ethereum Mainnet.':'Choose Ethereum Sepolia.')
 }
 async function connect(prompt){
+ try{await initialize(prompt)}catch(e){c=null;throw e}
+}
+async function initialize(prompt){
  if(!w)throw Error('Open in MetaMask or another Ethereum wallet browser.')
  if(prompt){
  await w.request({method:'eth_requestAccounts'})
@@ -100,7 +104,7 @@ async function connect(prompt){
    el('#deployFull').after(b)
   }
  }
- if(!legacyMode&&!main)localStorage.setItem('pos.full',target)
+ if(!legacyMode&&!main)try{localStorage.setItem('pos.full',target)}catch{}
  w.on?.('accountsChanged',()=>location.reload())
  w.on?.('chainChanged',()=>location.reload())
 }
@@ -272,7 +276,7 @@ function showQuote(p,art,fee,reserve,gas){
  out.querySelector('.feeNote').textContent=(main?'Ethereum':'Sepolia test ETH')+' · '+(reserve?'Before any advance refund. ':'')+(manual?'Optional inscription gas is separate. ':escrow?'Unused funds return to the payer after publication. The charge includes 70,000 gas units for overhead. ':reserve?'The publisher returns any advance above the buffered gas estimate if your wallet accepts it. ':'')+(dynamic?'EIP-1559 ceiling. Unused mint funding returns at inclusion. ':escrow&&!main?'Sepolia quote includes a base fee buffer. Do not use wallet Speed Up. ':'')+(rehearsal?'This test uses 2× the suggested gas price for publication. ':'')+(dynamic?'Keep the wallet fee cap within the quote.':'Keep the quoted gas price in your wallet.')
 }
 function previewCost(usd){
- if(!current||!c)return
+ if(!current||!c||window.minting)return
  const version=++quoteVersion
  clearTimeout(quoteTimer)
  const out=el('#fees')
@@ -321,12 +325,21 @@ setInterval(async()=>{
  if(!queued||document.hidden||window.minting)return
  try{await checkQueue();if(!queued)await window.refreshChain()}catch{}
 },15000)
+function mintMessage(message){
+ const note=el('#mintStatus')
+ note.hidden=!message
+ note.textContent=message
+}
 async function mint(usd){
+ mintMessage(c?'Checking wallet and mint fees…':'Open your wallet to connect to Sepolia.')
+ ++quoteVersion
+ clearTimeout(quoteTimer)
  if(setup)throw Error("Setup only")
  if(!c){await connect(true);await window.refreshChain();throw Error('Wallet connected. Review the offer and mint again.')}
  await check()
  await checkQueue()
  if(queued)throw Error('Waiting for your previous Sepolia transaction.')
+ mintMessage('Estimating mint gas on Sepolia…')
  if(legacyMode&&address!==owner)throw Error('This earlier study is creator-only. Open the shared collection link.')
  if(current&&!await c.saleOpen())throw Error("Sale closed.")
  let g,p,fee,art,reserve,gas,args,opts
@@ -362,7 +375,9 @@ async function mint(usd){
   showQuote(p,art,fee,reserve,gas*g)
  }
  if(!dynamic&&escrow&&!main)opts.gasLimit=(gas*120n+99n)/100n
+ mintMessage('Confirm the mint in your wallet. If no window opens, check the wallet extension for a pending request.')
  const tx=await c.mint(...args,opts)
+ mintMessage('Mint submitted. Waiting for confirmation…')
  status.textContent='Confirming mint… '
  const link=document.createElement('a')
  link.href=(main?'https://etherscan.io/tx/':'https://sepolia.etherscan.io/tx/')+tx.hash
@@ -370,14 +385,19 @@ async function mint(usd){
  link.rel='noopener'
  link.textContent='Track transaction ↗'
  status.append(link)
+ el('#mintStatus').append(' ',link.cloneNode(true))
  const r=await tx.wait()
  const id=r.logs.filter(l=>l.address.toLowerCase()===target.toLowerCase()).map(l=>c.interface.parseLog(l)).find(e=>e?.name==='Requested').args.id
+ mintMessage('')
  status.textContent='Minted #'+id
  return {key:String(id)}
 }
 async function api(path,data){
  try{
- if(path==='state')return await sync()
+ if(path==='state'){
+  if(manual&&c&&location.hash==='#mint')return {items:[],remaining:Array.from(await c.inventory(),Number)}
+  return await sync()
+ }
  if(path==='mint')return await mint(Number(data.price))
  if(path==='explore'){await sync();return {cards:cards.map(x=>legacyMode||x.published?x:{id:x.id,mine:x.mine}),holders:new Set(cards.map(x=>x.owner)).size}}
  if(path==='play'){
@@ -386,7 +406,11 @@ async function api(path,data){
  localStorage.setItem('plays:'+target+':'+x.id,String(x.plays+1))
  return {line:x.line||'Listening to …'}
  }
- }catch(e){status.textContent=error(e);throw e}
+ }catch(e){
+  status.textContent=error(e)
+  if(path==='mint')mintMessage(e.code===-32002||e.info?.error?.code===-32002?'Open your wallet extension and finish the pending request.':error(e))
+  throw e
+ }
 }
 async function inscribe(id,button){
  if(inscribing)return

@@ -3,7 +3,7 @@
 export async function dynamicQuote(provider,contract,usd,units){
  const [block,suggested]=await Promise.all([
   provider.send('eth_getBlockByNumber',['latest',false]),
-  provider.send('eth_maxPriorityFeePerGas',[])
+  provider.send('eth_maxPriorityFeePerGas',[]).catch(()=>100000n)
  ])
  const base=BigInt(block.baseFeePerGas)
  const tip=BigInt(suggested)

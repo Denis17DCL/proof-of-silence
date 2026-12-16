@@ -127,14 +127,14 @@ for(let n of [1,5,25,100,200,500]){
  btn.onclick=()=>{price.value=n;odds()};$('#presets').append(btn)
 }
 buy.onclick=async()=>{
- odds()
+ if(window.minting)return
  if(buy.disabled)return
  buy.disabled=true
  window.minting=true;buy.textContent='Minting…'
  try{
  const minted=await api('mint',{price:price.value})
  location.hash='sealed/'+minted.key
- }catch{}finally{window.minting=false;odds()}
+ }catch(e){if(pos.on&&!$('#mintStatus').textContent){$('#mintStatus').hidden=false;$('#mintStatus').textContent=e.message}}finally{window.minting=false;odds()}
 }
 function showResult(x){
  if(pos.on){
@@ -162,7 +162,14 @@ async function route(){
  const seq=++request
  load(0)
  let [page,id]=(location.hash.slice(1)||'about').split('/')
- const state=await api('state')
+ let state
+ try{state=await api('state')}catch(e){
+  if(!pos.on||page!=='mint')throw e
+  $('#mint').hidden=false
+  $('#mintStatus').hidden=false
+  $('#mintStatus').textContent='Could not load mint data. Refresh your wallet connection. '+$('#chainStatus').textContent
+  return
+ }
  if(pos.on&&!pos.connected&&!['about'].includes(page))$('#chainStatus').textContent||=pos.main?'Connect your wallet to load Ethereum.':'Connect your wallet to load Sepolia.'
  if(seq!==request)return
  items=state.items;remaining=state.remaining
