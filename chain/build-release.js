@@ -11,3 +11,4 @@ const artifact={abi,bytecode:'0x'+evm.bytecode.object,hash:keccak256('0x'+evm.de
 fs.writeFileSync('release.json',JSON.stringify(artifact))
 fs.writeFileSync("../release-runtime.json",JSON.stringify({hash:artifact.hash,root:read("Release.sol").match(/root=(0x[a-f0-9]{64})/)[1]}))
 await build({entryPoints:['full.js'],bundle:true,minify:true,outfile:'../public/full.js'})
+await import('./version-client.js')
