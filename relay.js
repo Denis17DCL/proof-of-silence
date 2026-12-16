@@ -1,4 +1,5 @@
 import {Wallet,keccak256} from 'ethers'
+import v31 from './v31-runtime.json' with {type:'json'}
 import rehearsal from './rehearsal-runtime.json' with {type:'json'}
 import release from './release-runtime.json' with {type:'json'}
 import runtime from './runtime.json' with {type:'json'}
@@ -24,44 +25,42 @@ export async function publishNext(c,archive,w,expectedCreator,main=false){
  const [code,creator,relay,root,nonce,processed]=await Promise.all([
   rpc.getCode(c.target,blockTag),c.creator(at),c.relay(at),c.root(at),
   rpc.getTransactionCount(w.address,blockTag),c.processed(at)])
- const expected=root===release.root?(!main&&keccak256(code)===rehearsal.hash?rehearsal:release):runtime
+ const fingerprint=keccak256(code)
+ const escrow=fingerprint===release.hash
+ const expected=main||escrow?release:root===release.root?(fingerprint===rehearsal.hash?rehearsal:v31):runtime
  if(keccak256(code)!==expected.hash||creator.toLowerCase()!==expectedCreator.toLowerCase()||relay!==w.address||root!==archive.root)throw Error('Unverified study')
  if(!processed)return {state:'waiting'}
  if(await rpc.getTransactionCount(w.address,'pending')!==nonce)return {state:'pending'}
- let id,slot
+ const gasPrice=BigInt(await rpc.send('eth_gasPrice',[]))
+ if(!gasPrice||gasPrice>10000000000n)return {state:'limit'}
+ let waiting
+ const funds=await rpc.getBalance(w.address,blockTag)
  for(let start=1;start<=Number(processed);start+=100){
   const page=await c.page(start,Math.min(start+100,Number(processed)+1),at)
-  const index=page.findIndex(v=>!(v>>255n))
-  if(index>=0){id=start+index;slot=Number(page[index]>>160n&65535n);break}
+  for(const [index,v] of page.entries()){
+   if(v>>255n)continue
+   const id=start+index,slot=Number(v>>160n&65535n)
+   const {body,salt,proof}=archive.get(slot)
+   const budget=await c.prepaid(id,at)
+   if(!budget||budget>100000000000000000n)return {state:'limit',id}
+   const data=c.interface.encodeFunctionData('publish',[id,body,salt,proof])
+   const base={chainId,type:0,to:c.target,nonce,gasPrice,data}
+   // Use a zero fee simulation to measure V4 even when its escrow is short.
+   const estimate=await rpc.estimateGas({...base,from:w.address,gasPrice:escrow?0n:gasPrice,value:escrow?0n:1n})
+   const gasLimit=estimate*110n/100n+(escrow?100000n:12000n)
+   if(gasLimit>(escrow?3200000n:12000000n))return {state:'limit',id}
+   const cost=gasLimit*gasPrice
+   if(cost>budget){
+    waiting??={state:'waiting-gas',id,shortfall:String(cost-budget)}
+    continue
+   }
+   const value=escrow?0n:budget-cost
+   if(funds<cost+value)return {state:'publisher-funds',id}
+   const tx={...base,gasLimit,value}
+   await rpc.call({...tx,from:w.address})
+   const sent=await rpc.broadcastTransaction(await w.signTransaction(tx))
+   return {state:'submitted',id,hash:sent.hash}
+  }
  }
- if(!id)return {state:'complete'}
- const {body,salt,proof}=archive.get(slot)
- const budget=await c.prepaid(id,at)
- const gasPrice=BigInt(await rpc.send('eth_gasPrice',[]))
- if(!gasPrice||gasPrice>10000000000n||budget>100000000000000000n)return {state:'limit',id}
- const data=c.interface.encodeFunctionData('publish',[id,body,salt,proof])
- const base={chainId,type:0,to:c.target,nonce,gasPrice,data}
- const estimate=await rpc.estimateGas({...base,from:w.address,value:1n})
- const gasLimit=estimate*110n/100n+12000n
- const cost=gasLimit*gasPrice
- if(gasLimit>12000000n)return {state:'limit',id}
- let tx
- if(cost<=budget){
-  tx={...base,gasLimit,value:budget-cost}
- }else{
-  // Only this verified test deployment may use surplus Sepolia ETH.
-  if(main||c.target.toLowerCase()!=='0xeb9be2d6e9c3ad625a86784fbf3cbf0505cfdc6a')return {state:'waiting-gas',id}
-  const [zeroEstimate,balance]=await Promise.all([
-   rpc.estimateGas({...base,from:w.address,value:0n}),rpc.getBalance(w.address,blockTag)
-  ])
-  const limit=zeroEstimate*102n/100n+3000n
-  const price=gasPrice+gasPrice/100n
-  const required=limit*price
-  if(limit>3000000n||required>budget+10000000000000n||required>balance)
-   return {state:'waiting-gas',id,shortfall:String(required>balance?required-balance:0n)}
-  tx={...base,gasLimit:limit,gasPrice:price,value:0n}
- }
- await rpc.call({...tx,from:w.address})
- const sent=await rpc.broadcastTransaction(await w.signTransaction(tx))
- return {state:'submitted',id,hash:sent.hash}
+ return waiting??{state:'complete'}
 }

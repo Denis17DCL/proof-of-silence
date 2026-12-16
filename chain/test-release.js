@@ -49,7 +49,15 @@ for(let i=1;i<=4;i++){
  if(i>1)assert.equal(await c.boost(i),2000000n)
 }
 assert.equal(await p.getBalance(users[6].address),initial+total)
-assert.equal(await p.getBalance(relay.address),reserve*4n)
+assert.equal(await p.getBalance(relay.address),0n)
+assert.equal(await p.getBalance(c.target),reserve*4n)
+await assert.rejects(c.connect(users[2]).topUp(1,{value:1n}))
+await (await c.connect(users[1]).topUp(1,{value:123n})).wait()
+assert.equal(await c.prepaid(1),reserve+123n)
+await (await c.connect(users[1]).transferFrom(users[1].address,users[7].address,1)).wait()
+await p.send('anvil_setBalance',[relay.address,'0x100000000000000000'])
+// Local fixture with a wallet which rejects native transfers.
+await p.send('anvil_setCode',[users[3].address,'0x60006000fd'])
 await (await c.setSale(false)).wait()
 await assert.rejects(mint(1,10n**15n))
 
@@ -75,7 +83,23 @@ for(let i=1;i<=4;i++){
  assert.equal(result.id,i)
  const receipt=await p.getTransactionReceipt(result.hash)
  assert.equal(receipt.status,1)
- assert(receipt.logs.some(l=>c.interface.parseLog(l)?.name==='Refunded'))
+ const events=receipt.logs.map(l=>c.interface.parseLog(l))
+ const fee=events.find(x=>x.name==='PublicationPaid').args.amount
+ const refund=events.find(x=>x.name===(i===3?'RefundDeferred':'Refunded')).args.amount
+ assert.equal(fee+refund,reserve+(i===1?123n:0n))
+ assert.equal(await c.prepaid(i),0n)
+ await assert.rejects(c.connect(users[i]).topUp(i,{value:1n}))
+ if(i===1)await (await c.settle()).wait()
+ if(i===3){
+  assert.equal(await c.refundCredit(users[i].address),refund)
+  await assert.rejects(c.connect(users[4]).claimRefund(users[4].address))
+  await p.send('anvil_setCode',[users[i].address,'0x'])
+  const before=await p.getBalance(users[8].address)
+  await(await c.connect(users[i]).claimRefund(users[8].address)).wait()
+  assert.equal(await p.getBalance(users[8].address),before+refund)
+  await assert.rejects(c.connect(users[i]).claimRefund(users[8].address))
+ }
+ assert.equal(await p.getBalance(c.target),reserve*BigInt(4-i))
  assert.equal(await c.processed(),4n)
  console.log('publish',receipt.gasUsed)
  const m=JSON.parse(Buffer.from((await c.tokenURI(i)).split(',')[1],'base64'))
@@ -89,3 +113,26 @@ for(let i=1;i<=4;i++){
 assert.equal(slots.size,4)
 assert.equal((await publishNext(c.connect(p),lib,relay,users[0].address)).state,'complete')
 console.log('PASS')
+// Only the first advance is short. A later edition must still be publishable.
+await (await c.setSale(true)).wait()
+await p.send('anvil_setNextBlockBaseFeePerGas',['0x0'])
+const small=3200000n
+await (await c.connect(users[1]).mint(10n**15n,small,{gasPrice:1n,gasLimit:1000000n,type:0,value:10n**15n+small+1000n})).wait()
+await (await mint(2,10n**15n)).wait()
+for(const i of [5,6]){
+ await p.send('eth_sendTransaction',[{from:wrapper,to:c.target,data:c.interface.encodeFunctionData('rawFulfillRandomWords',[i,[i]]),gas:'0x13d620'}])
+}
+const x=lib.get(Number(await c.assigned(5)))
+const raw=c.interface.encodeFunctionData('publish',[5,x.body,x.salt,x.proof])
+await assert.rejects(p.call({from:relay.address,to:c.target,data:raw,gasPrice:1000000000n}))
+const next=await publishNext(c.connect(p),lib,relay,users[0].address)
+assert.equal(next.id,6)
+assert.equal((await p.getTransactionReceipt(next.hash)).status,1)
+assert.equal(await p.getBalance(c.target),small)
+assert.equal((await publishNext(c.connect(p),lib,relay,users[0].address)).state,'waiting-gas')
+await (await c.connect(users[1]).topUp(5,{value:reserve})).wait()
+const last=await publishNext(c.connect(p),lib,relay,users[0].address)
+assert.equal(last.id,5)
+assert.equal((await p.getTransactionReceipt(last.hash)).status,1)
+assert.equal(await p.getBalance(c.target),0n)
+console.log('Escrow isolation PASS')

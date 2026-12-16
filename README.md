@@ -1,5 +1,5 @@
 # Proof of Silence
-Current release candidate · [V3 build, verification and launch gates](chain/RELEASE.md). The following sections document earlier studies.
+Current release candidate · [V4 build, verification and launch gates](chain/RELEASE.md). The following sections document earlier studies.
 
 Interactive prototype v0.1.0. Three previews, simulated mint and reveal, collection, rarity guide and public playback. No real payments or blockchain transactions.
 

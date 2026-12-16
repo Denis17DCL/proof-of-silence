@@ -64,7 +64,7 @@ contract Release is ERC721,ERC2981,ReentrancyGuard {
  }
  constructor(address payable publisher,address payable recipient) ERC721("Proof of Silence","POS"){
   configure();
-  require(recipient!=address(0)&&recipient!=publisher);
+  require(recipient!=address(0)&&recipient!=publisher&&recipient!=msg.sender&&publisher!=msg.sender);
   treasury=recipient;
   _setDefaultRoyalty(recipient,750);
   creator=msg.sender;require(publisher!=address(0));relay=publisher;
@@ -107,7 +107,7 @@ contract Release is ERC721,ERC2981,ReentrancyGuard {
   require(pending!=0); requests[pending]=id;
   emit Requested(id,pending,art,fee);
   _safeMint(msg.sender,id);
-  (bool paid,)=relay.call{value:reserve}("");require(paid);
+  emit Escrowed(id,msg.sender,reserve);
   (bool sent,)=treasury.call{value:art}("");require(sent);
   uint excess=msg.value-art-fee-reserve;
   if(excess!=0){
@@ -154,7 +154,30 @@ contract Release is ERC721,ERC2981,ReentrancyGuard {
         revert();
     }
  function published(uint id) public view returns(bool){return bytes(bodies[id]).length!=0;}
- function publish(uint id,string calldata body,bytes32 salt,bytes32[10] calldata proof) external payable {
+ mapping(address=>uint) public refundCredit;
+ event Escrowed(uint indexed id,address indexed payer,uint amount);
+ event PublicationPaid(uint indexed id,uint amount);
+ event RefundDeferred(uint indexed id,address indexed payer,uint amount);
+ event RefundClaimed(address indexed payer,address indexed recipient,uint amount);
+
+ function topUp(uint id) external payable nonReentrant {
+  require(msg.sender==buyer[id] && prepaid[id]!=0 && msg.value>0);
+  require(prepaid[id]+msg.value<=publicationGas*10 gwei);
+  prepaid[id]+=msg.value;
+  emit Escrowed(id,msg.sender,msg.value);
+ }
+ function claimRefund(address payable recipient) external nonReentrant {
+  uint amount=refundCredit[msg.sender];
+  require(amount!=0 && recipient!=address(0));
+  delete refundCredit[msg.sender];
+  (bool sent,)=recipient.call{value:amount}("");
+  require(sent);
+  emit RefundClaimed(msg.sender,recipient,amount);
+ }
+ function publish(uint id,string calldata body,bytes32 salt,bytes32[10] calldata proof) external nonReentrant {
+  uint startGas=gasleft();
+  require(tx.gasprice<=10 gwei && tx.gasprice<=block.basefee+2 gwei);
+
   uint s=assigned[id];
   require(msg.sender==relay||msg.sender==creator);require(s>0&&!published(id));
   bytes32 h=sha256(abi.encodePacked(uint16(s),salt,body));
@@ -165,11 +188,26 @@ contract Release is ERC721,ERC2981,ReentrancyGuard {
   }
   require(h==root);
   bodies[id]=body;emit MetadataUpdate(id);
-  if(ready[processed+1])settle();
-  if(msg.value>0){
-   (bool ok,)=buyer[id].call{value:msg.value,gas:30000}("");
-   if(ok)emit Refunded(id,msg.value);
-   else { (bool back,)=payable(msg.sender).call{value:msg.value}("");require(back); }
+  // Fixed allowance covers transaction overhead, calldata and payout calls.
+  // No caller-supplied reimbursement or gas limit enters this calculation.
+  uint units=startGas-gasleft()+70000;
+  require(units<=publicationGas);
+  uint cost=units*tx.gasprice;
+  uint budget=prepaid[id];
+  require(budget!=0 && cost<=budget,"Insufficient advance");
+  delete prepaid[id];
+  (bool paid,)=payable(msg.sender).call{value:cost,gas:30000}("");
+  require(paid);
+  emit PublicationPaid(id,cost);
+  uint remainder=budget-cost;
+  if(remainder!=0){
+   address payable payer=buyer[id];
+   (bool ok,)=payer.call{value:remainder,gas:20000}("");
+   if(ok)emit Refunded(id,remainder);
+   else {
+    refundCredit[payer]+=remainder;
+    emit RefundDeferred(id,payer,remainder);
+   }
   }
  }
  function sampleAt(uint index) external pure returns(int16){

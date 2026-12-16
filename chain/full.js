@@ -1,6 +1,7 @@
 import {BrowserProvider,Contract,ContractFactory,formatEther,keccak256,getAddress} from 'ethers'
 import full from './full.json'
 import release from './release.json'
+import v31 from '../v31-runtime.json'
 import previous from '../rehearsal-runtime.json'
 import manifest from '../release-runtime.json'
 import legacy from './direct.json'
@@ -19,7 +20,7 @@ const target=legacyMode?old:selected
 const on=main||params.has('release')||params.has('contract')||params.has('sepolia')||(!params.has('demo')&&!!localStorage.getItem('pos.full'))
 const el=s=>document.querySelector(s),w=window.ethereum
 const status=el('#chainStatus'),wallet=el('#wallet')
-let publicationGas=3200000n,current=false,quoteTimer,quoteVersion=0
+let escrow=false,publicationGas=3200000n,current=false,quoteTimer,quoteVersion=0
 let provider,signer,address,c,cards=[],rate=0,lock=false
 const error=e=>e.code===4001||e.code==='ACTION_REJECTED'?'Request cancelled.':e.shortMessage||e.message||'Refresh and retry.'
 async function action(fn){
@@ -47,24 +48,34 @@ async function connect(prompt){
   return
  }
  const fingerprint=keccak256(await provider.getCode(getAddress(target)))
- current=fingerprint===release.hash||(!main&&fingerprint===previous.hash)
+ escrow=fingerprint===release.hash
+ current=escrow||(!main&&[previous.hash,v31.hash].includes(fingerprint))
  publicationGas=fingerprint===previous.hash?1600000n:3200000n
  const artifact=legacyMode?legacy:current?release:full
- if((main&&!current)||fingerprint!==artifact.hash)throw Error('Unknown contract. Check the network and address.')
+ if((main&&!escrow)||(!current&&fingerprint!==artifact.hash))throw Error('Unknown contract. Check the network and address.')
  c=new Contract(target,artifact.abi,signer)
  rate=Number(await c.price())/1e8
  wallet.textContent=address.slice(0,6)+'…'+address.slice(-4)+' · Refresh'
- el('#deployFull').hidden=address!==owner||!legacyMode
+ el('#deployFull').hidden=true
  if(!legacyMode&&((await c.creator()).toLowerCase()!==owner||(await c.relay()).toLowerCase()!==publisher.toLowerCase())){c=null;throw Error('Unknown creator or publisher.')}
  if(current){
   if(fingerprint===release.hash&&await c.publicationGas()!==publicationGas){c=null;throw Error('Publication reserve mismatch')}
-  if((await c.treasury()).toLowerCase()!==(main?live.treasury.toLowerCase():owner)||await c.root()!==manifest.root){c=null;throw Error('Release mismatch')}
-  el('#mode').textContent=main?'Ethereum · V3':'Sepolia · V3'
-  el('article p:last-child').innerHTML='<a style="color:var(--mint)" target="_blank" rel="noopener" href="'+el('#mode').href+'">V3 contract ↗</a>'
+  const treasury=await c.treasury()
+  if((main?treasury!==live.treasury:!escrow&&treasury.toLowerCase()!==owner)||await c.root()!==manifest.root){c=null;throw Error('Release mismatch')}
+  el('#mode').textContent=(main?'Ethereum':'Sepolia')+(escrow?' · V4':' · V3')
+  el('article p:last-child').innerHTML='<a style="color:var(--mint)" target="_blank" rel="noopener" href="'+el('#mode').href+'">Contract ↗</a>'
   el('#rate').parentNode.innerHTML=(main?'Real ETH. ':'Test ETH only. ')+'Your offer goes to the treasury. Chainlink, publication and gas are extra. Reveal needs no signature. Return to My Collection to resume publication. <span id="rate"></span>'
+  if(escrow){
+   const note=document.createElement('p')
+   note.style.overflowWrap='anywhere'
+   note.textContent='Treasury · '+treasury+' · 7.5% royalty. Each NFT holds its own publication advance. Unused funds return to the original payer.'
+   el('#rate').parentNode.append(note)
+   const balance=await provider.getBalance(publisher)
+   if(address===owner)el('#chainStatus').textContent='Publisher balance · '+formatEther(balance)+' ETH'
+  }
   el('#saleControl')?.remove()
   const active=await c.saleOpen()
-  if(!active)status.textContent='Sale closed.'
+  if(!active)status.textContent+=' Sale closed.'
   if(address===owner&&!main){
    const b=document.createElement('button')
    b.id='saleControl'
@@ -89,8 +100,10 @@ el('#deployFull').onclick=()=>action(async()=>{
  if(!signer||signer.address.toLowerCase()!==owner)throw Error('Choose the creator account.')
  const health=await (await fetch('/api/editions?health=publisher&version=3')).json()
  if(health.publisher!==publisher||health.root!==manifest.root)throw Error('Publisher or catalog mismatch')
- if(!confirm('Deploy V3.1 with sales closed, 7.5% royalties and mint proceeds to '+owner+'? Deploy a new 1,000-piece Sepolia test collection? A dedicated Sepolia publisher writes the metadata. This costs test gas.'))return
- const instance=await new ContractFactory(release.abi,release.bytecode,signer).deploy(publisher,owner)
+ const recipient=getAddress(el('#treasury').value.trim())
+ if([publisher.toLowerCase(),owner,'0x'+'0'.repeat(40)].includes(recipient.toLowerCase()))throw Error('Choose a separate treasury wallet.')
+ if(!confirm('Deploy V4 with sales closed, 7.5% royalties and mint proceeds to '+recipient+'? Deploy a new 1,000-piece Sepolia test collection? A dedicated Sepolia publisher writes the metadata. This costs test gas.'))return
+ const instance=await new ContractFactory(release.abi,release.bytecode,signer).deploy(publisher,recipient)
  status.textContent='Deploying '+instance.target
  await instance.waitForDeployment()
  location.href=url(instance.target)
@@ -116,10 +129,38 @@ async function sync(){
  cards=data.cards
  const tools=el('#operator')
  tools.replaceChildren()
+ if(escrow){
+  const credit=await c.refundCredit(address)
+  if(credit>0n){
+   const b=document.createElement('button')
+   b.textContent='Claim refund · '+formatEther(credit)+' ETH'
+   b.onclick=()=>action(async()=>{
+    const dest=prompt('Refund destination',address)
+    if(!dest)return
+    await check()
+    await(await c.claimRefund(getAddress(dest.trim()))).wait()
+    await window.refreshChain()
+   })
+   tools.append(b)
+  }
+ }
  if(cards.some(x=>x.slot&&!x.published)){
   const r=await fetch('/api/editions?address='+encodeURIComponent(target),{method:'POST',headers:{'x-pos-action':'publish'}})
   const result=await r.json()
-  tools.textContent=({submitted:'Publication submitted',pending:'Confirming publication…','waiting-gas':'Publication pending · retrying as gas prices change. No need to mint again.',limit:'Publisher safety limit reached',complete:'Publication confirmed'})[result.state]||'Retrying publication…'
+  const info=document.createElement('span');tools.append(info)
+  info.textContent=({'publisher-funds':'Publisher needs gas funds. No buyer payment required.',submitted:'Publication submitted',pending:'Confirming publication…','waiting-gas':'Publication pending · retrying as gas prices change. No need to mint again.',limit:'Publisher safety limit reached',complete:'Publication confirmed'})[result.state]||'Retrying publication…'
+  if(escrow&&result.state==='waiting-gas'&&result.shortfall&&address===(await c.buyer(result.id)).toLowerCase()){
+   const extra=BigInt(result.shortfall)
+   const b=document.createElement('button')
+   b.textContent='Optional top-up #'+result.id+' · '+formatEther(extra)+' ETH'
+   b.onclick=()=>action(async()=>{
+    if(!confirm('You can wait for lower fees instead. Add '+formatEther(extra)+' ETH to this NFT only? This transaction costs gas.'))return
+    await check()
+    await(await c.topUp(result.id,{value:extra})).wait()
+    await window.refreshChain()
+   })
+   tools.append(b)
+  }
  }
 
  }
@@ -155,7 +196,7 @@ function previewCost(usd){
    if(version!==quoteVersion)return
    const reserve=g*publicationGas
    const dollars=n=>'$'+(Number(formatEther(n))*Number(p)/1e8).toFixed(2)
-   out.textContent=(rehearsal?'Sepolia uses 2× the suggested gas price to fund publication. ':'')+'Chainlink ≈ '+dollars(fee)+' · Publication advance ≈ '+dollars(reserve)+' · Before gas ≈ '+dollars(fee+reserve+offer(usd,p))+'. The publisher returns the advance above its buffered gas estimate if your wallet accepts it. Final quote before signing.'
+   out.textContent=(rehearsal?'Sepolia uses 2× the suggested gas price to fund publication. ':'')+'Chainlink ≈ '+dollars(fee)+' · Publication advance ≈ '+dollars(reserve)+' · Before gas ≈ '+dollars(fee+reserve+offer(usd,p))+(escrow?'. Publication uses measured gas plus 70,000 units of overhead. Any failed refund stays claimable.':'. The publisher returns the advance above its buffered gas estimate if your wallet accepts it.')+' Final quote before signing.'
   }catch{if(version===quoteVersion)out.textContent='Fee quote unavailable. Retry before minting.'}
  },350)
 }
@@ -212,16 +253,16 @@ function controls(container,x){
 const ready=(async()=>{
  if(!on)return
  if(setup){
-  el('#mode').textContent='V3 · Sepolia setup'
-  el('article').innerHTML='<small>CREATOR · SEPOLIA TESTNET</small><h2>Proof of Silence V3</h2><p>1,000 editions · ERC-721 · 7.5% ERC-2981 royalty</p><p>Connect the creator wallet. Deploy V3 using test ETH, then open the test sale on the new contract page.</p><p>Mint proceeds and royalties</p><p style="overflow-wrap:anywhere">'+owner+'</p><p>Catalog commitment</p><p style="overflow-wrap:anywhere">'+manifest.root+'</p>'
-  el('#deployFull').textContent='Deploy V3.1 · Sepolia'
+  el('#mode').textContent='V4 · Sepolia setup'
+  el('article').innerHTML='<small>CREATOR · SEPOLIA TESTNET</small><h2>Proof of Silence V4</h2><p>1,000 editions · ERC-721 · 7.5% ERC-2981 royalty</p><p>Connect the creator wallet. Deploy V4 using test ETH, then open the test sale on the new contract page.</p><label>Separate treasury for mint proceeds and royalties<input style="width:100%;box-sizing:border-box" id="treasury" placeholder="0x…" autocomplete="off"></label><p style="overflow-wrap:anywhere">Publisher · '+publisher+'<br>Fund this wallet with test ETH for gas before opening sales. The contract reimburses confirmed publications.</p><p>Catalog commitment</p><p style="overflow-wrap:anywhere">'+manifest.root+'</p>'
+  el('#deployFull').textContent='Deploy V4 · Sepolia'
   el('#operator').textContent='Creator only · Test ETH · Sales start closed. Connect your wallet to deploy.'
   el('#demoLink').hidden=false
   el('#form small').textContent='SETUP ONLY · NO MINTING'
   el('#form').querySelectorAll('input,button').forEach(b=>b.hidden=true)
   return
  }
- el('#mode').textContent=main?'Ethereum · V3':legacyMode?'Sepolia · 100 study':'Sepolia · 1,000'
+ el('#mode').textContent=main?'Ethereum · V4':legacyMode?'Sepolia · 100 study':'Sepolia · 1,000'
  el('#mode').href=(main?'https://etherscan.io/address/':'https://sepolia.etherscan.io/address/')+encodeURIComponent(target)
  el('#mode').target='_blank'
  wallet.textContent='Connect wallet'
