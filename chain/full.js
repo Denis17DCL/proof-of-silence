@@ -74,6 +74,7 @@ async function connect(prompt){
    if(address===owner)el('#chainStatus').textContent='Publisher balance · '+formatEther(balance)+' ETH'
   }
   el('#saleControl')?.remove()
+  await checkQueue().catch(()=>{})
   const active=await c.saleOpen()
   if(!active)status.textContent+=' Sale closed.'
   if(address===owner&&!main){
@@ -177,6 +178,14 @@ async function sync(){
 const rehearsal=!main&&target.toLowerCase()==='0xeb9be2d6e9c3ad625a86784fbf3cbf0505cfdc6a'
 async function mintGasPrice(){
  const price=BigInt(await provider.send('eth_gasPrice',[]))
+ if(escrow&&!main){
+  // V4 binds the advance to a fixed gas price, so a wallet speed-up
+  // cannot reprice an existing mint. Buffer Sepolia quotes before signing.
+  const block=await provider.send('eth_getBlockByNumber',['latest',false])
+  const base=BigInt(block.baseFeePerGas)
+  const buffered=base*2n+100000n
+  return buffered>price?buffered:price
+ }
  if(!rehearsal)return price
  if(price>5000000000n)throw Error('Sepolia gas too high for publication. Retry later.')
  return price*2n
@@ -206,7 +215,7 @@ function showQuote(p,art,fee,reserve,gas){
   }
   lines.append(row)
  }
- out.querySelector('.feeNote').textContent=(main?'Ethereum':'Sepolia test ETH')+' · '+(reserve?'Before any advance refund. ':'')+(escrow?'Unused funds return to the payer after publication. The charge includes 70,000 gas units for overhead. ':reserve?'The publisher returns any advance above the buffered gas estimate if your wallet accepts it. ':'')+(rehearsal?'This test uses 2× the suggested gas price for publication. ':'')+'Keep the quoted gas price in your wallet.'
+ out.querySelector('.feeNote').textContent=(main?'Ethereum':'Sepolia test ETH')+' · '+(reserve?'Before any advance refund. ':'')+(escrow?'Unused funds return to the payer after publication. The charge includes 70,000 gas units for overhead. ':reserve?'The publisher returns any advance above the buffered gas estimate if your wallet accepts it. ':'')+(escrow&&!main?'Sepolia quote includes a base fee buffer. Do not use wallet Speed Up. ':'')+(rehearsal?'This test uses 2× the suggested gas price for publication. ':'')+'Keep the quoted gas price in your wallet.'
 }
 function previewCost(usd){
  if(!current||!c)return
@@ -234,10 +243,31 @@ function previewCost(usd){
  },350)
 }
 function offer(usd,p){return (BigInt(Math.round(usd*100))*10n**24n+p-1n)/p}
+let queued=false
+async function checkQueue(){
+ if(!escrow||main||!address)return
+ const [latest,pending]=await Promise.all(['latest','pending'].map(tag=>provider.send('eth_getTransactionCount',[address,tag])))
+ queued=BigInt(pending)>BigInt(latest)
+ let notice=el('#queueNotice')
+ if(!notice){
+  notice=document.createElement('p')
+  notice.id='queueNotice'
+  notice.setAttribute('role','status')
+  el('#buy').before(notice)
+ }
+ notice.hidden=!queued
+ notice.textContent=queued?'Your wallet has a pending Sepolia transaction. Check Activity before minting again. Do not use Speed Up on a V4 mint.':''
+}
+setInterval(async()=>{
+ if(!queued||document.hidden||window.minting)return
+ try{await checkQueue();if(!queued)await window.refreshChain()}catch{}
+},15000)
 async function mint(usd){
  if(setup)throw Error("Setup only")
  if(!c){await connect(true);await window.refreshChain();throw Error('Wallet connected. Review the offer and mint again.')}
  await check()
+ await checkQueue()
+ if(queued)throw Error('Waiting for your previous Sepolia transaction.')
  if(legacyMode&&address!==owner)throw Error('This earlier study is creator-only. Open the shared collection link.')
  if(current&&!await c.saleOpen())throw Error("Sale closed.")
  const g=await mintGasPrice()
@@ -265,8 +295,15 @@ async function mint(usd){
   clearTimeout(quoteTimer)
   showQuote(p,art,fee,reserve,gas*g)
  }
+ if(escrow&&!main)opts.gasLimit=(gas*120n+99n)/100n
  const tx=await c.mint(...args,opts)
- status.textContent='Confirming mint…'
+ status.textContent='Confirming mint… '
+ const link=document.createElement('a')
+ link.href=(main?'https://etherscan.io/tx/':'https://sepolia.etherscan.io/tx/')+tx.hash
+ link.target='_blank'
+ link.rel='noopener'
+ link.textContent='Track transaction ↗'
+ status.append(link)
  const r=await tx.wait()
  const id=r.logs.filter(l=>l.address.toLowerCase()===target.toLowerCase()).map(l=>c.interface.parseLog(l)).find(e=>e?.name==='Requested').args.id
  status.textContent='Minted #'+id
@@ -330,4 +367,4 @@ const ready=(async()=>{
  }
  if(w&&(await w.request({method:'eth_accounts'})).length&&await w.request({method:'eth_chainId'})===network)await connect(false)
 })().catch(e=>status.textContent=error(e))
-window.pos={previewCost,main,get current(){return main||current},on,legacyMode,api,ready,controls,target,get rate(){return rate},get connected(){return !!c},get size(){return legacyMode?100:1000}}
+window.pos={get queued(){return queued},previewCost,main,get current(){return main||current},on,legacyMode,api,ready,controls,target,get rate(){return rate},get connected(){return !!c},get size(){return legacyMode?100:1000}}

@@ -116,8 +116,8 @@ function odds(){
  return '<div class="row">'+name+' Silence<strong>'+pct.toFixed(2)+'%</strong></div><div class="bar"><div style="width:'+pct+'%"></div></div>'
  }).join('')
  $('#eth').textContent=valid&&pos.on&&!demoRate?'Connect wallet':valid?(usd/demoRate).toFixed(6)+' ETH':'Minimum $1.00'
- buy.disabled=!valid||!sum||!!window.minting
- buy.textContent=pos.on&&!pos.connected?'Connect wallet':sum?'Mint your moment of silence':'Sold out'
+ buy.disabled=pos.queued||!valid||!sum||!!window.minting
+ buy.textContent=pos.queued?"Transaction pending":pos.on&&!pos.connected?'Connect wallet':sum?'Mint your moment of silence':'Sold out'
  return {pool,weights,sum}
 }
 price.oninput=odds
