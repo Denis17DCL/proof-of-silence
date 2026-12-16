@@ -1,3 +1,4 @@
+import {v5Publisher} from '../sepolia-v5.js'
 import {BrowserProvider,Contract,ContractFactory,formatEther,keccak256,getAddress} from 'ethers'
 import full from './full.json'
 import release from './release.json'
@@ -15,7 +16,7 @@ const params=new URLSearchParams(location.search)
 const setup=params.has('release')
 const main=!!live.address&&!setup&&!params.has('demo')&&!params.has('sepolia')&&(!params.has('contract')||params.get('contract').toLowerCase()===live.address.toLowerCase())
 const network=main?'0x1':'0xaa36a7'
-const publisher=main?live.publisher:testPublisher
+const publisher=main?live.publisher:v5Publisher
 const selected=main?live.address:setup?old:params.get('contract')||localStorage.getItem('pos.full')||old
 const legacyMode=selected.toLowerCase()===old.toLowerCase()
 const target=legacyMode?old:selected
@@ -51,6 +52,7 @@ async function connect(prompt){
  }
  const fingerprint=keccak256(await provider.getCode(getAddress(target)))
  dynamic=fingerprint===release.hash
+ const activePublisher=main||dynamic?publisher:testPublisher
  escrow=dynamic||(!main&&fingerprint===v4.hash)
  current=escrow||(!main&&[previous.hash,v31.hash].includes(fingerprint))
  publicationGas=fingerprint===previous.hash?1600000n:3200000n
@@ -60,7 +62,7 @@ async function connect(prompt){
  rate=Number(await c.price())/1e8
  wallet.textContent=address.slice(0,6)+'…'+address.slice(-4)+' · Refresh'
  el('#deployFull').hidden=true
- if(!legacyMode&&((await c.creator()).toLowerCase()!==owner||(await c.relay()).toLowerCase()!==publisher.toLowerCase())){c=null;throw Error('Unknown creator or publisher.')}
+ if(!legacyMode&&((await c.creator()).toLowerCase()!==owner||(await c.relay()).toLowerCase()!==activePublisher.toLowerCase())){c=null;throw Error('Unknown creator or publisher.')}
  if(current){
   if(fingerprint===release.hash&&await c.publicationGas()!==publicationGas){c=null;throw Error('Publication reserve mismatch')}
   const treasury=await c.treasury()
@@ -73,7 +75,7 @@ async function connect(prompt){
    note.style.overflowWrap='anywhere'
    note.textContent='Treasury · '+treasury+' · 7.5% royalty. Each NFT holds its own publication advance. Unused funds return to the original payer.'
    el('#rate').parentNode.append(note)
-   const balance=await provider.getBalance(publisher)
+   const balance=await provider.getBalance(activePublisher)
    if(address===owner)el('#chainStatus').textContent='Publisher balance · '+formatEther(balance)+' ETH'
   }
   el('#saleControl')?.remove()
@@ -102,8 +104,8 @@ wallet.onclick=()=>action(async()=>{
 el('#deployFull').onclick=()=>action(async()=>{
  await check()
  if(!signer||signer.address.toLowerCase()!==owner)throw Error('Choose the creator account.')
- const health=await (await fetch('/api/editions?health=publisher&version=3')).json()
- if(health.publisher!==publisher||health.root!==manifest.root)throw Error('Publisher or catalog mismatch')
+ const health=await (await fetch('/api/editions?health=publisher&version=5')).json()
+ if(health.publisher!==publisher||health.root!==manifest.root)throw Error('Check the V5 Sepolia signing key and catalog in Vercel before deploying.')
  const recipient=getAddress(el('#treasury').value.trim())
  if([publisher.toLowerCase(),owner,'0x'+'0'.repeat(40)].includes(recipient.toLowerCase()))throw Error('Choose a separate treasury wallet.')
  if(!confirm('Deploy V5 with sales closed, 7.5% royalties and mint proceeds to '+recipient+'? Deploy a new 1,000-piece Sepolia test collection? A dedicated Sepolia publisher writes the metadata. This costs test gas.'))return

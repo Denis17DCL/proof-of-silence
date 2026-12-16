@@ -20,8 +20,10 @@ export default async function handler(req,res){
  const rpc=main?ethereum:sepolia
  if(!rpc)throw Error('RPC unavailable')
  if(req.query.health==='publisher'){
-  const w=signer(main)
-  const archive=load(req.query.version==="3")
+  const v5=req.query.version==="5"
+  if(v5&&!main&&!process.env.POS_SEPOLIA_RELAY_V5)return res.status(503).json({error:"V5 signer not configured"})
+  const w=signer(main,v5)
+  const archive=load(v5||req.query.version==="3")
   return res.json({publisher:w.address,root:archive.root})
  }
  const addr=getAddress(req.query.address)
@@ -37,7 +39,7 @@ export default async function handler(req,res){
  if(root!==archive.root)throw Error()
  if(req.method==='POST'){
   if(req.headers['x-pos-action']!=='publish')return res.status(400).end()
-  return res.json(await publishNext(c,archive,signer(main),creator,main))
+  return res.json(await publishNext(c,archive,signer(main,keccak256(code)===release.hash),creator,main))
  }
  const rows=(await Promise.all(Array.from({length:Math.ceil(Number(n)/100)},(_,i)=>c.page(i*100+1,Math.min(i*100+101,Number(n)+1),{blockTag})))).flat()
  const cards=rows.map((v,i)=>{

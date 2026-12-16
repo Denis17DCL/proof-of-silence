@@ -1,3 +1,4 @@
+import {v5Publisher} from './sepolia-v5.js'
 import {Wallet,keccak256} from 'ethers'
 import v4 from './v4-runtime.json' with {type:'json'}
 import v31 from './v31-runtime.json' with {type:'json'}
@@ -6,14 +7,14 @@ import release from './release-runtime.json' with {type:'json'}
 import runtime from './runtime.json' with {type:'json'}
 export const publisher='0x4D8C040DeE223e611c7de8Abd75C1A617812e6dc'
 import live from './mainnet.json' with {type:'json'}
-export function signer(main=false){
+export function signer(main=false,v5=false){
  if(main){
   const wallet=new Wallet(process.env.POS_ETHEREUM_RELAY)
-  if(!live.address||wallet.address===publisher||wallet.address!==live.publisher||wallet.address===live.treasury)throw Error('Invalid Ethereum publisher')
+  if(!live.address||wallet.address===publisher||wallet.address===v5Publisher||wallet.address!==live.publisher||wallet.address===live.treasury)throw Error('Invalid Ethereum publisher')
   return wallet
  }
- const w=new Wallet(process.env.POS_SEPOLIA_RELAY)
- if(w.address!==publisher)throw Error('Publisher mismatch')
+ const w=new Wallet(v5?process.env.POS_SEPOLIA_RELAY_V5:process.env.POS_SEPOLIA_RELAY)
+ if(w.address!==(v5?v5Publisher:publisher))throw Error('Publisher mismatch')
  return w
 }
 // Only serve verified slots. Bind the nonce to the same snapshot as the publication check.
