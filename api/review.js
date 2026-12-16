@@ -2,9 +2,10 @@ import {verifyMessage} from 'ethers'
 import {randomBytes,createHmac,createHash,createDecipheriv} from 'node:crypto'
 import {gunzipSync} from 'node:zlib'
 import sealed from '../revision.js'
-function readRevision(catalog){
+import third from '../revision3.js'
+function readRevision(catalog,sealed,version){
  const data=Buffer.from(sealed,'base64')
- const key=createHash('sha256').update('private-editorial-v2').update(catalog).digest()
+ const key=createHash('sha256').update('private-editorial-v'+version).update(catalog).digest()
  const cipher=createDecipheriv('aes-256-gcm',key,data.subarray(0,12))
  cipher.setAuthTag(data.subarray(-16))
  return JSON.parse(gunzipSync(Buffer.concat([cipher.update(data.subarray(12,-16)),cipher.final()])))
@@ -32,10 +33,20 @@ export default function handler(req,res){
  cookie('',0)
  const catalog=gunzipSync(Buffer.from(secret,'base64'))
  const rows=JSON.parse(catalog).map(({id,k,line,topic,traits,rank,score})=>({id,k,line,topic,traits,rank,score}))
- if(req.body.version===2){
-  let draft
-  try{draft=readRevision(catalog)}catch{return res.status(503).end()}
+ if([2,3].includes(req.body.version)){
+  let draft,latest
+  try{
+   draft=readRevision(catalog,sealed,2)
+   if(req.body.version===3)latest=readRevision(catalog,third,3)
+  }catch{return res.status(503).end()}
   for(const row of rows){
+   if(latest){
+    const previous=draft.edits[row.id]??row.line
+    row.line=latest.edits[row.id]??previous
+    if(row.line!==previous)row.original=previous
+    row.flagged=draft.flags.includes(row.id)
+    continue
+   }
    if(!draft.edits[row.id])continue
    row.original=row.line
    row.line=draft.edits[row.id]
