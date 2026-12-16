@@ -216,7 +216,25 @@ async function mint(usd){
  const opts={value:art+fee+reserve,gasPrice:g,type:0}
  const gas=await c.mint.estimateGas(...args,opts)
  const show=v=>formatEther(v)+(main?' ETH':' Sepolia ETH')+' (≈ $'+(Number(formatEther(v))*Number(p)/1e8).toFixed(2)+')'
- if(!confirm((main?'Real purchase · Ethereum Mainnet\n':'Test mint · Ethereum Sepolia\n')+(current?'Offer to treasury: ':'Offer (returned): ')+show(art)+'\nChainlink: '+show(fee)+'\nPublication advance: '+show(reserve)+'\nEstimated gas: '+show(gas*g)+'\nEstimated cost before partial advance refund: '+show((current?art:0n)+reserve+fee+gas*g)+(rehearsal?'\nSepolia gas price: 2× suggested to cover publication.':'')+'\nKeep the quoted gas price.'+(legacyMode?'':' Reveal needs no further signature.')+''))throw Error('Cancelled')
+ const breakdown=[
+  (current?'Offer to treasury: ':'Offer (returned): ')+show(art),
+  'Chainlink: '+show(fee),
+  'Publication advance: '+show(reserve),
+  'Estimated gas: '+show(gas*g),
+  'Estimated cost before partial advance refund: '+show((current?art:0n)+reserve+fee+gas*g),
+  ...(rehearsal?['Sepolia gas price: 2× suggested to cover publication.']:[]),
+  'Keep the quoted gas price.'
+ ].join('\n')
+ if(main){
+  if(!confirm('Real purchase · Ethereum Mainnet\n'+breakdown))throw Error('Cancelled')
+ }else{
+  ++quoteVersion
+  clearTimeout(quoteTimer)
+  const fees=el('#fees')
+  fees.hidden=false
+  fees.style.whiteSpace='pre-line'
+  fees.textContent='Sepolia · Review in your wallet\n'+breakdown
+ }
  const tx=await c.mint(...args,opts)
  status.textContent='Confirming mint…'
  const r=await tx.wait()
