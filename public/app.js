@@ -28,7 +28,7 @@ async function api(path,data={}){
 const number=x=>'#'+String(x.id).padStart(4,'0')
 function traits(x){
  if(!x.topic)return ''
- return '<details class="rank"><summary>'+x.topic+' · Rank #'+x.rank+' / 1,000</summary><p>'+x.score.toFixed(2)+' points<br>Category '+x.parts[0]+' · Theme '+x.parts[1]+' · Traits '+x.parts[2]+'</p></details>'+badges(x)
+ return '<details class="rank"><summary>'+x.topic+' · Rank #'+x.rank+' / 1,000</summary><p>'+x.score.toFixed(2)+' points<br>Category '+x.parts[0]+' · Theme '+x.parts[1]+' · Traits '+x.parts[2]+(x.format?' · Form '+x.parts[3]:'')+'</p></details>'+badges(x)
 }
 const labels=[
 'The artist is standing beside you. You have just asked when the work begins.',
@@ -43,7 +43,7 @@ const labels=[
 ]
 function curatorWords(x){return (300+((x.id*7919)%9701)).toLocaleString('en-US')}
 function badges(x){
- return '<div class="traits">'+Object.entries(x.traits).map(([name,value])=>'<span>'+name+' <strong>'+value+(name==='Unspoken Words'?'':'%')+'</strong></span>').join('')+'<span>Curator’s Word Count <strong>'+curatorWords(x)+'</strong></span></div>'
+ return '<div class="traits">'+Object.entries(x.traits).map(([name,value])=>'<span>'+name+' <strong>'+value+(name==='Unspoken Words'?'':'%')+'</strong></span>').join('')+(x.format?'<span>Description Form <strong>'+x.format+'</strong></span>':'')+'<span>Imaginary museum label · <strong>'+curatorWords(x)+' words</strong> · unscored</span></div>'
 }
 const order=$('#myOrder')
 const money=n=>n==null?'—':'$'+n.toLocaleString('en-US',{maximumFractionDigits:2})
@@ -98,6 +98,7 @@ $('#rate').textContent=demoRate.toLocaleString('en-US')
 function odds(){
  if(pos.on)demoRate=pos.rate
  let usd=price.valueAsNumber,valid=price.checkValidity()&&usd>=1
+ pos.previewCost?.(valid?usd:0)
  const pool=remaining.reduce((a,b)=>a+b,0)
  const boost=valid?Math.log10(Math.min(100,usd)):0
  const weights=[1,1,1,1,1,1+1.5*boost,1+2*boost,1+4*boost,1]
@@ -137,9 +138,9 @@ buy.onclick=async()=>{
 function showResult(x){
  if(pos.on){
  const panel=$('#result')
- panel.innerHTML='<small>SEPOLIA · #'+Number(x.key)+'</small><h1>Waiting for Chainlink</h1><p>Keep this page open or return to My Collection.</p><a href="#collection">My Collection</a>'
+ panel.innerHTML='<small>'+(pos.main?'ETHEREUM':'SEPOLIA')+' · #'+Number(x.key)+'</small><h1>Waiting for Chainlink</h1><p>Keep this page open or return to My Collection.</p><a href="#collection">My Collection</a>'
  if(x.slot){
- panel.querySelector('h1').textContent='Publishing on Sepolia'
+ panel.querySelector('h1').textContent=pos.main?'Publishing on Ethereum':'Publishing on Sepolia'
  panel.querySelector('p').textContent='Automatic publication · Keep this page open or return later. No further signature needed.'
  }
  pos.controls(panel,x)
@@ -161,7 +162,7 @@ async function route(){
  load(0)
  let [page,id]=(location.hash.slice(1)||'about').split('/')
  const state=await api('state')
- if(pos.on&&!pos.connected&&!['about'].includes(page))$('#chainStatus').textContent||='Connect your wallet to load Sepolia.'
+ if(pos.on&&!pos.connected&&!['about'].includes(page))$('#chainStatus').textContent||=pos.main?'Connect your wallet to load Ethereum.':'Connect your wallet to load Sepolia.'
  if(seq!==request)return
  items=state.items;remaining=state.remaining
  list=items.filter(x=>x.id)
@@ -271,10 +272,11 @@ async function explore(section){
  }).join('')
  return}
  if(tab==='traits'){
- guide.innerHTML='<div class="entry"><h3>Curator’s Word Count</h3><div><p class="museum">The artist said nothing. The curator was paid by the word.</p><p>Each of the 999 described works gets a fictional wall text length. It earns no rarity points. The curator has appealed.</p></div></div><p>Each edition has a theme and three scored traits, except Absolute Silence. <a href="#explore/themes" style="color:var(--mint)">Explore all 13 themes →</a> Scores are percentages. Unspoken Words is a count.</p>'+definitions.map(([label,desc])=>'<div class="entry"><h3>'+label+'</h3><p>'+desc+'</p></div>').join('')
+ guide.innerHTML='<div class="entry"><h3>Imaginary museum label</h3><div><p class="museum">The artist said nothing. The curator was paid by the word.</p><p>This number imagines how many words a curator would need to explain 30 seconds of silence. It earns no rarity points. The curator has appealed.</p></div></div><p>Each edition has a theme and three numeric traits, except Absolute Silence. <a href="#explore/themes" style="color:var(--mint)">Explore all 13 themes →</a> Scores are percentages. Unspoken Words is a count.</p>'+definitions.map(([label,desc])=>'<div class="entry"><h3>'+label+'</h3><p>'+desc+'</p></div>').join('')
  return}
  if(tab==='rarities'){
- guide.innerHTML='<small>PERMANENT COLLECTION　 /　 AUDIO GUIDE</small><h3>How rarity works</h3><p>Mint odds decide which category you draw. Your offer never adds points. Each edition has a fixed score across all 1,000 works, including sealed pieces. Equal scores share a rank. Absolute Silence alone receives 100 points and rank #1.</p><details class="math"><summary>Score breakdown · 60 + 15 + 25</summary><p>Category · up to 60 points. A category with 100 editions earns 20 points, with 10 editions 40. Formula: 20 × log₁₀(1,000 / supply).</p><p>Theme · up to 15 points. We measure the share of editions in the same category with this theme.</p><p>Traits · up to 25 points. For each trait we measure the share in the same category with an equal or higher value. We average the three bonuses.</p><p>For each share p, the bonus fraction is min(1, −log₁₀(p) / 2). A 10% share earns half the available points, 1% or less earns all. Each component is rounded to two decimals before ranking.</p></details>'+[0,1,2,3,4,8,5,6,7].map(k=>'<div class="entry"><div><h3 style="color:var(--mint);filter:hue-rotate('+hue[k]+'deg)">'+names[k]+' Silence</h3><small>'+counts[k]+' / 1,000　·　'+counts[k]/10+'%</small></div><div><p class="museum">'+labels[k]+'</p><p>'+(sets[k].map(i=>definitions[i][0]).join(' · ')||'One edition. No traits. No description.')+'</p></div></div>').join('')+'<p>The ten Super Rare editions each imagine an impossible sound. Their descriptions unlock on playback.</p><p>These percentages show the full collection. Mint odds depend on the offer and remaining supply.</p><small>THIRD EDITION PREVIEW</small><h3>Description form</h3><p>In the draft, form earns up to 5 points based on its share of all 1,000 works. The three numeric traits share the remaining 20 trait points. Current scores and mint odds are unchanged.</p>'+[
+ const v3=pos.current
+ guide.innerHTML='<small>PERMANENT COLLECTION　 /　 AUDIO GUIDE</small><h3>How rarity works</h3><p>Mint odds decide which category you draw. Your offer never adds points. Each edition has a fixed score across all 1,000 works, including sealed pieces. Equal scores share a rank. Absolute Silence alone receives 100 points and rank #1.</p><details class="math"><summary>Score breakdown · 60 + 15 + '+(v3?'20 + 5':'25')+'</summary><p>Category · up to 60 points. A category with 100 editions earns 20 points, with 10 editions 40. Formula: 20 × log₁₀(1,000 / supply).</p><p>Theme · up to 15 points. We measure the share of editions in the same category with this theme.</p><p>Traits · up to '+(v3?20:25)+' points. For each trait we measure the share in the same category with an equal or higher value. We average the three bonuses.</p><p>For each share p, the bonus fraction is min(1, −log₁₀(p) / 2). A 10% share earns half the available points, 1% or less earns all. Each component is rounded to two decimals before ranking.</p></details>'+[0,1,2,3,4,8,5,6,7].map(k=>'<div class="entry"><div><h3 style="color:var(--mint);filter:hue-rotate('+hue[k]+'deg)">'+names[k]+' Silence</h3><small>'+counts[k]+' / 1,000　·　'+counts[k]/10+'%</small></div><div><p class="museum">'+labels[k]+'</p><p>'+(sets[k].map(i=>definitions[i][0]).join(' · ')||'One edition. No traits. No description.')+'</p></div></div>').join('')+'<p>The ten Super Rare editions each imagine an impossible sound. Their descriptions unlock on playback.</p><p>These percentages show the full collection. Mint odds depend on the offer and remaining supply.</p><small>'+(v3?'THIRD EDITION':'THIRD EDITION PREVIEW')+'</small><h3>Description form</h3><p>Form earns up to 5 points based on its share of all 1,000 works. The three numeric traits share the remaining 20 trait points. Form does not affect mint odds.</p>'+[
  ['The silence after…','500 · 50% · 0.75 pts','The moment just after something happens.'],
  ['The silence of…','299 · 29.9% · 1.31 pts','A person, place or thing whose silence you imagine.'],
  ['Free form','200 · 20% · 1.75 pts','The scene leaves you to find the silence.']

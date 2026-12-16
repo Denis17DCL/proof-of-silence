@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import solc from 'solc'
 import {library} from '../library.js'
 import a from './full.json' with {type:'json'}
-const p=new JsonRpcProvider('http://127.0.0.1:18569',11155111,{cacheTimeout:-1})
+const p=new JsonRpcProvider('http://127.0.0.1:'+(process.env.TEST_PORT||18569),11155111,{cacheTimeout:-1})
 assert.match(await p.send('web3_clientVersion',[]),/anvil/i)
 const lib=library(readFileSync(process.argv[2],'utf8'))
 const content=`pragma solidity 0.8.30;

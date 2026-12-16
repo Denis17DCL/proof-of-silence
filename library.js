@@ -2,17 +2,20 @@ import {createHash} from 'node:crypto'
 import {gunzipSync} from 'node:zlib'
 const hash=x=>createHash('sha256').update(x).digest()
 const hex=b=>'0x'+b.toString('hex')
-export function library(secret){
- const data=JSON.parse(gunzipSync(Buffer.from(secret,'base64'))).sort((a,b)=>a.k-b.k)
+import {edition} from './edition.js'
+export function library(secret,release=false){
+ const raw=gunzipSync(Buffer.from(secret,'base64'))
+ const data=(release?edition(raw):JSON.parse(raw)).sort((a,b)=>a.k-b.k)
  const names=['Awkward','Funny','Social','Painful','Existential','Super Rare','Sacred','Absolute','Art']
  if(names.map((_,k)=>data.filter(x=>x.k===k).length).join()!= '250,250,200,150,80,10,9,1,50')throw Error('Inventory')
- const seed=hash(secret)
- const rows=data.map(({k,line,topic,traits,score,parts,rank},i)=>{
- const fields={Category:names[k]+' Silence',...k===7?{}:{Theme:topic,Rank:rank,Score:score,...traits}}
+ const seed=hash(release?Buffer.concat([Buffer.from("POS/v3/"),raw]):secret)
+ const rows=data.map(({k,line,topic,traits,score,parts,rank,form},i)=>{
+ const format=({after:'The silence after…',of:'The silence of…',free:'Free form'})[form]
+ const fields={Category:names[k]+' Silence',...k===7?{}:{Theme:topic,...format?{"Description Form":format}:{},Rank:rank,Score:score,...traits}}
  const body=JSON.stringify({description:line,attributes:Object.entries(fields).map(([trait_type,value])=>({trait_type,value}))}).slice(1,-1)
  const salt=hash(Buffer.concat([seed,Buffer.from(String(i))]))
  const index=Buffer.alloc(2);index.writeUInt16BE(i+1)
- return {k,line,topic,traits,score,parts,rank,body,salt:hex(salt),leaf:hash(Buffer.concat([index,salt,Buffer.from(body)]))}
+ return {format,k,line,topic,traits,score,parts,rank,body,salt:hex(salt),leaf:hash(Buffer.concat([index,salt,Buffer.from(body)]))}
  })
  const levels=[rows.map(x=>x.leaf)]
  while(levels[0].length<1024)levels[0].push(Buffer.alloc(32))
