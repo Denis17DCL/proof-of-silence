@@ -254,7 +254,7 @@ const ready=(async()=>{
  if(!on)return
  if(setup){
   el('#mode').textContent='V4 · Sepolia setup'
-  el('article').innerHTML='<small>CREATOR · SEPOLIA TESTNET</small><h2>Proof of Silence V4</h2><p>1,000 editions · ERC-721 · 7.5% ERC-2981 royalty</p><p>Connect the creator wallet. Deploy V4 using test ETH, then open the test sale on the new contract page.</p><label>Separate treasury for mint proceeds and royalties<input style="width:100%;box-sizing:border-box" id="treasury" placeholder="0x…" autocomplete="off"></label><p style="overflow-wrap:anywhere">Publisher · '+publisher+'<br>Fund this wallet with test ETH for gas before opening sales. The contract reimburses confirmed publications.</p><p>Catalog commitment</p><p style="overflow-wrap:anywhere">'+manifest.root+'</p>'
+  el('article').innerHTML='<small>CREATOR · SEPOLIA TESTNET</small><h2>Proof of Silence V4</h2><p>1,000 editions · ERC-721 · 7.5% ERC-2981 royalty</p><p>Connect the creator wallet. Deploy V4 using test ETH, then open the test sale on the new contract page.</p><label>Separate treasury for mint proceeds and royalties<input style="width:100%;box-sizing:border-box" id="treasury" value="0xF501022BE01Ef2bdF48974d98BaDb1E8C0eF61a5" placeholder="0x…" autocomplete="off"></label><p style="overflow-wrap:anywhere">Publisher · '+publisher+'<br>Fund this wallet with test ETH for gas before opening sales. The contract reimburses confirmed publications.</p><p>Catalog commitment</p><p style="overflow-wrap:anywhere">'+manifest.root+'</p>'
   el('#deployFull').textContent='Deploy V4 · Sepolia'
   el('#operator').textContent='Creator only · Test ETH · Sales start closed. Connect your wallet to deploy.'
   el('#demoLink').hidden=false
