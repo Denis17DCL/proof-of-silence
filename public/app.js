@@ -234,7 +234,6 @@ async function route(){
  if(sealed?.id){
   const result=$('#result')
   result.innerHTML='<div style="max-width:460px;margin:auto">'+card(sealed)+'</div><a href="#mint">Mint again</a><a href="#collection">My Collection</a>'
-  if(pos.v7)result.insertAdjacentHTML('afterbegin','<h2>Your silence has found you.</h2>')
   if(pos.on&&!pos.manual&&!pos.v7){
  pos.controls(result,sealed)
  const reveal=document.createElement('button')
@@ -339,7 +338,12 @@ onhashchange=route
 pos.ready.then(route)
 setInterval(async()=>{
  if(pos.inscribing||!pos.on||!pos.connected||playing||window.minting||document.hidden)return
- if(location.hash.startsWith('#sealed/')&&$('#result h1')&&(!pos.v7||$('#waitClock')))await route()
+ if(location.hash.startsWith('#sealed/')&&$('#waitClock')){
+  const seq=request,id=location.hash.split('/')[1]
+  const state=await api('state')
+  const x=state.items.find(item=>item.key===id)
+  if(seq===request&&(!x||x.id||x.slot||(pos.v7&&!x.pending)))await route()
+ }else if(location.hash.startsWith('#sealed/')&&!pos.v7&&$('#result h1'))await route()
  else if(location.hash==='#collection'){
  const seq=request,state=await api('state')
  if(seq===request&&!playing&&JSON.stringify(state.items)!==JSON.stringify(items))await route()

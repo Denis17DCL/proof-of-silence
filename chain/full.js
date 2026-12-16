@@ -448,7 +448,7 @@ async function inscribe(id,button){
 function controls(container,x){
  if(manual&&x.slot&&!x.published){
   container.querySelector('small').textContent+=' · SEALED'
-  container.querySelector('h1').textContent='Your silence has found you.'
+  container.querySelector('h1').remove()
   container.querySelector('p').textContent='Keep it sealed or transfer it. Only the current holder can permanently write the description and traits to Ethereum. Absolute Silence has no words.'
   const b=document.createElement('button'),note=document.createElement('p')
   b.className='cta'
