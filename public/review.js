@@ -12,6 +12,7 @@ if(revision){
 if(revision){
  get('versions').innerHTML+=' · <a style="color:var(--mint)" href="?v='+(third?2:3)+'">'+(third?'Вторая':'Третья')+' редакция</a>'
  if(third){
+  get('versions').innerHTML+='<p>Предварительный ранг из 1 000 · Категория до 60 баллов · Тема до 15 · Три числовых трейта до 20 · Форма до 5. У Absolute Silence всегда 100 баллов.</p>'
   get('changes').options[1].text='18 из первого отбора'
   get('filters').insertAdjacentHTML('afterbegin','<select id="form" aria-label="Форма текста"><option value="">Все формы</option><option value="after">The silence after…</option><option value="of">The silence of…</option><option value="free">Свободная форма</option></select>')
  }
@@ -68,7 +69,7 @@ function render(){
  const m=marks[x.id]
  const changes=get('changes')?.value
  const form=get('form')?.value
- const kind=!x.line?'':x.line.startsWith('The silence after ')?'after':x.line.startsWith('The silence of ')?'of':'free'
+ const kind=x.form
  return (!form||form===kind)&&(!changes||(changes==='flags'?x.flagged:changes==='new'?x.original:!x.original))&&
  (!q||x.original?.toLowerCase().includes(q)||x.line.toLowerCase().includes(q)||x.id===Number(q))&&
  (!status||(status==='0'?!m?.v.length:status==='edit'?flagged(m):status==='note'?m?.note?.trim():m?.v.includes(+status)))&&
@@ -83,7 +84,7 @@ function render(){
  get('next').disabled=get('more').disabled=from+limit>=filtered.length
  get('list').innerHTML=rows.map(x=>{
  const m=marks[x.id]||{v:[],note:''}
- return '<article data-id="'+x.id+'"><div class="row"><div><strong>№ '+String(x.id).padStart(4,'0')+'　'+names[x.k]+' Silence</strong>　'+esc(x.topic||'')+'</div><small>Rank #'+x.rank+'　·　'+x.score.toFixed(2)+' pts</small></div><p lang="en">'+esc(x.line||'—')+'</p>'+(x.original?'<details style="margin-bottom:16px"><summary>'+(third?'Во второй редакции':'Было')+(x.flagged?' · из твоего отбора':'')+'</summary><p lang="en">'+esc(x.original)+'</p></details>':'')+'<div class="traits">'+Object.entries(x.traits).map(([k,v])=>'<span>'+esc(k)+' <b>'+v+(k==='Unspoken Words'?'':'%')+'</b></span>').join('')+'</div><div class="actions">'+labels.slice(1).map((l,i)=>'<button data-v="'+(i+1)+'" aria-pressed="'+m.v.includes(i+1)+'">'+l+'</button>').join('')+'</div><details '+(m.note?'open':'')+'><summary>Заметка или новая формулировка</summary><textarea rows="2" aria-label="Заметка №'+x.id+'">'+esc(m.note)+'</textarea></details></article>'
+ return '<article data-id="'+x.id+'"><div class="row"><div><strong>№ '+String(x.id).padStart(4,'0')+'　'+names[x.k]+' Silence</strong>　'+esc(x.topic||'')+'</div><small>Rank #'+x.rank+'　·　'+x.score.toFixed(2)+' pts'+(x.form?' · ранее #'+x.previousRank:'')+'</small></div>'+(x.form?'<small>Form · '+({after:'The silence after…',of:'The silence of…',free:'Free form'})[x.form]+' · '+x.formCount/10+'% · +'+x.formPoints.toFixed(2)+' pts</small>':'')+'<p lang="en">'+esc(x.line||'—')+'</p>'+(x.original?'<details style="margin-bottom:16px"><summary>'+(third?'Во второй редакции':'Было')+(x.flagged?' · из твоего отбора':'')+'</summary><p lang="en">'+esc(x.original)+'</p></details>':'')+'<div class="traits">'+Object.entries(x.traits).map(([k,v])=>'<span>'+esc(k)+' <b>'+v+(k==='Unspoken Words'?'':'%')+'</b></span>').join('')+'</div><div class="actions">'+labels.slice(1).map((l,i)=>'<button data-v="'+(i+1)+'" aria-pressed="'+m.v.includes(i+1)+'">'+l+'</button>').join('')+'</div><details '+(m.note?'open':'')+'><summary>Заметка или новая формулировка</summary><textarea rows="2" aria-label="Заметка №'+x.id+'">'+esc(m.note)+'</textarea></details></article>'
  }).join('')
  save()
 }
