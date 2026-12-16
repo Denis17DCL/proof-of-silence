@@ -17,6 +17,7 @@ export default async function handler(req,res){
  if(req.query.health==='publisher'){
   const v5=req.query.version==="5"
   if(v5&&!main&&!process.env.POS_SEPOLIA_RELAY_V5)return res.status(503).json({error:"V5 signer not configured"})
+  res.setHeader('Cache-Control','private, no-store')
   const w=signer(main,v5)
   const archive=load(v5||req.query.version==="3")
   return res.json({publisher:w.address,root:archive.root})
