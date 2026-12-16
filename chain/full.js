@@ -1,3 +1,4 @@
+import {startV7} from './client-v7.js'
 import {v5Publisher} from '../sepolia-v5.js'
 import {BrowserProvider,Contract,ContractFactory,formatEther,keccak256,getAddress} from 'ethers'
 import ritual from './ritual.json'
@@ -23,7 +24,7 @@ const sepoliaV6='0x92dF721D5064C5D951bb424015e6f83851894756'
 const selected=main?live.address:setup?old:params.get('contract')||sepoliaV6
 const legacyMode=selected.toLowerCase()===old.toLowerCase()
 const target=legacyMode?old:selected
-const on=main||params.has('release')||params.has('contract')||params.has('sepolia')||!params.has('demo')
+const on=!params.has('v7')&&(main||params.has('release')||params.has('contract')||params.has('sepolia')||!params.has('demo'))
 const el=s=>document.querySelector(s),w=window.ethereum
 const status=el('#chainStatus'),wallet=el('#wallet')
 let manual=false,inscribing=false,dynamic=false,escrow=false,publicationGas=3200000n,current=false,quoteTimer,quoteVersion=0
@@ -501,4 +502,4 @@ const ready=(async()=>{
  }
  if(w&&(await w.request({method:'eth_accounts'})).length&&await w.request({method:'eth_chainId'})===network)await connect(false)
 })().catch(e=>status.textContent=error(e))
-window.pos={get manual(){return manual},get inscribing(){return inscribing},get queued(){return queued},previewCost,main,get current(){return main||current},on,legacyMode,api,ready,controls,target,get rate(){return rate},get connected(){return !!c},get size(){return legacyMode?100:1000}}
+window.pos=params.has('v7')?startV7(params,owner):{get manual(){return manual},get inscribing(){return inscribing},get queued(){return queued},previewCost,main,get current(){return main||current},on,legacyMode,api,ready,controls,target,get rate(){return rate},get connected(){return !!c},get size(){return legacyMode?100:1000}}

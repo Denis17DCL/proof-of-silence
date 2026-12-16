@@ -7,6 +7,7 @@ async function report(){
  try{localStorage.setItem(key,String(Number(localStorage.getItem(key)||0)+delta))}catch{}
  }
  try{
+ if(pos.preview)return
  const r=await fetch('/api/proof?op=minutes',delta>0?{method:'POST',body:String(delta),keepalive:true}:{})
  if(r.ok)$('#minutes').textContent=(Number(await r.text())/60000).toFixed(2)
  }catch{}
@@ -28,6 +29,7 @@ async function api(path,data={}){
 const number=x=>'#'+String(x.id).padStart(4,'0')
 function traits(x){
  if(!x.topic)return ''
+ if(pos.v7)return '<small>'+x.topic+' · Rank #'+x.rank+' · '+x.score+' points</small>'+badges(x)
  return '<details class="rank"><summary>'+x.topic+' · Rank #'+x.rank+' / 1,000</summary><p>'+x.score.toFixed(2)+' points<br>Category '+x.parts[0]+' · Theme '+x.parts[1]+' · Traits '+x.parts[2]+(x.format?' · Form '+x.parts[3]:'')+'</p></details>'+badges(x)
 }
 const labels=[
@@ -76,6 +78,7 @@ order.onchange=()=>{
  renderCollection()
 }
 function card(x){
+ if(!x.id&&pos.v7)return '<div class="piece"><a href="#sealed/'+x.key+'"><small>SEALED · #'+Number(x.key)+'</small><img alt="" src="'+art+'">'+(x.pending?'Please remain silent…':'Reveal my silence →')+'</a></div>'
  if(!x.id&&pos.manual)return '<div class="piece"><a href="#sealed/'+x.key+'"><small>SEALED · #'+Number(x.key)+'</small><img alt="" src="'+art+'">Proof of Silence<small>'+(x.slot?'INSCRIBE →':'PLEASE REMAIN SILENT…')+'</small></a></div>'
  if(!x.id)return '<div class="piece"><a href="#sealed/'+x.key+'"><small>SEALED</small><img alt="" src="'+art+'">Unrevealed silence<small>REVEAL →</small></a></div>'
  return `<div class="piece"><div><small>PROOF OF SILENCE ${number(x)}</small><div class="artwork">${x.k===7?'':'<img alt="" src="'+art+'" style="filter:hue-rotate('+hue[x.k]+'deg)">'}</div>${names[x.k]} Silence</div><button class="quick" data-id="${x.id}" data-number="${number(x)}" aria-label="Play ${number(x)}">▶</button><div class="clock">00:00 / 00:30</div><div class="scene" aria-live="polite"></div><div class="facts">${facts(x)}</div>${traits(x)}</div>`
@@ -133,9 +136,9 @@ buy.onclick=async()=>{
  window.minting=true;buy.textContent='Minting…'
  try{
  const minted=await api('mint',{price:price.value})
- if(pos.on)waitStart(minted.key,true)
+ if(pos.on&&!pos.v7)waitStart(minted.key,true)
  location.hash='sealed/'+minted.key
- }catch(e){if(pos.on&&!$('#mintStatus').textContent){$('#mintStatus').hidden=false;$('#mintStatus').textContent=e.message}}finally{window.minting=false;odds()}
+ }catch(e){if(pos.on){$('#mintStatus').hidden=false;$('#mintStatus').textContent=e.message}}finally{window.minting=false;odds()}
 }
 const waitStarts=new Map()
 function waitStart(id,fresh=false){
@@ -152,7 +155,7 @@ function waitStart(id,fresh=false){
 function tickWait(){
  const clock=$('#waitClock')
  if(!clock||$('#mint').hidden)return
- const left=60-Math.floor((Date.now()-Number(clock.dataset.start))/1000)
+ const left=(pos.preview?5:60)-Math.floor((Date.now()-Number(clock.dataset.start))/1000)
  const seconds=Math.abs(left)
  const pad=n=>String(n).padStart(2,'0')
  clock.textContent=(left<0?'+':'')+pad(Math.floor(seconds/60))+':'+pad(seconds%60)
@@ -162,8 +165,8 @@ setInterval(tickWait,1000)
 function showResult(x){
  if(pos.on){
  const panel=$('#result')
- panel.innerHTML='<small>'+(pos.main?'ETHEREUM':'SEPOLIA')+' · #'+Number(x.key)+'</small><h1>Please remain silent…</h1><p>Keep this page open or return to My Collection.</p><a href="#collection">My Collection</a>'
- if(!x.slot){
+ panel.innerHTML='<small>'+(pos.preview?'V7 PREVIEW':pos.main?'ETHEREUM':'SEPOLIA')+' · #'+Number(x.key)+'</small><h1>Please remain silent…</h1><p>Keep this page open or return to My Collection.</p><a href="#collection">My Collection</a>'
+ if(!x.slot&&(!pos.v7||x.pending)){
   panel.querySelector('h1').insertAdjacentHTML('afterend','<time id="waitClock" role="timer"></time><small id="waitLabel"></small>')
   $('#waitClock').dataset.start=waitStart(x.key)
   tickWait()
@@ -227,11 +230,12 @@ async function route(){
  load(Math.max(0,list.findIndex(x=>x.id===Number(id))))
  $('#items').innerHTML=''
  if(page==='mint'){
- $('#form').hidden=$('#odds').hidden=!!sealed;$('#result').hidden=!sealed
+ $('#form').hidden=!!sealed;$('#odds').hidden=!!sealed||!!pos.preview;$('#result').hidden=!sealed
  if(sealed?.id){
   const result=$('#result')
   result.innerHTML='<div style="max-width:460px;margin:auto">'+card(sealed)+'</div><a href="#mint">Mint again</a><a href="#collection">My Collection</a>'
-  if(pos.on&&!pos.manual){
+  if(pos.v7)result.insertAdjacentHTML('afterbegin','<h2>Your silence has found you.</h2>')
+  if(pos.on&&!pos.manual&&!pos.v7){
  pos.controls(result,sealed)
  const reveal=document.createElement('button')
  reveal.className='cta'; reveal.textContent='Reveal silence'
@@ -322,7 +326,7 @@ async function explore(section){
  if(seq!==request||inlineCard)return
  if(tab==='stats'){
  const metrics=[['Minted',data.cards.length+' / '+(pos.on?pos.size:1000)],[pos.manual?'Inscribed':'Revealed',data.cards.filter(x=>x.k!=null).length],['Unique holders',data.holders],['Total silence',$('#minutes').textContent+' min'],['Most listened silence',data.top?number({id:data.top[0]})+' · '+data.top[1]+' plays':'—'],['Average price of nothing',data.avg==null?'—':'$'+data.avg.toFixed(2)]]
- if(pos.manual)metrics.splice(2,0,['Still sealed',data.cards.filter(x=>x.k==null).length])
+ if(pos.manual||pos.v7)metrics.splice(2,0,['Still sealed',data.cards.filter(x=>x.k==null).length])
  guide.innerHTML='<div id="metrics">'+metrics.map(([name,v])=>'<div><small>'+name.toUpperCase()+'</small><strong>'+v+'</strong></div>').join('')+'</div><p>'+(pos.on?'Wallet holders · Plays on this device · Global minutes include previews.':'Demo activity · Holders are browser profiles.')+'</p>'
  return}
  const map=new Map(data.cards.map(x=>[x.id,x]))
@@ -335,10 +339,10 @@ onhashchange=route
 pos.ready.then(route)
 setInterval(async()=>{
  if(pos.inscribing||!pos.on||!pos.connected||playing||window.minting||document.hidden)return
- if(location.hash.startsWith('#sealed/')&&$('#result h1'))await route()
+ if(location.hash.startsWith('#sealed/')&&$('#result h1')&&(!pos.v7||$('#waitClock')))await route()
  else if(location.hash==='#collection'){
  const seq=request,state=await api('state')
  if(seq===request&&!playing&&JSON.stringify(state.items)!==JSON.stringify(items))await route()
  }
-},12000)
+},pos.preview?500:12000)
 
