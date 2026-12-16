@@ -116,7 +116,7 @@ async function sync(){
  if(cards.some(x=>x.slot&&!x.published)){
   const r=await fetch('/api/editions?address='+encodeURIComponent(target),{method:'POST',headers:{'x-pos-action':'publish'}})
   const result=await r.json()
-  tools.textContent=({submitted:'Publication submitted',pending:'Confirming publication…','waiting-gas':'Gas above advance · retrying',limit:'Publisher safety limit reached',complete:'Publication confirmed'})[result.state]||'Retrying publication…'
+  tools.textContent=({submitted:'Publication submitted',pending:'Confirming publication…','waiting-gas':'Publication pending · retrying as gas prices change. No need to mint again.',limit:'Publisher safety limit reached',complete:'Publication confirmed'})[result.state]||'Retrying publication…'
  }
 
  }
@@ -128,6 +128,15 @@ async function sync(){
  const items=cards.filter(x=>x.mine).reverse().map(x=>x.slot&&(legacyMode||x.published)?x:{...x,id:null})
  return {items,remaining}
 }
+// The deployed rehearsal fixes prepayment at 1.6M times the mint gas price.
+// Sepolia storage now needs more gas. Quote the same buffered price for all fees.
+const rehearsal=!main&&target.toLowerCase()==='0xeb9be2d6e9c3ad625a86784fbf3cbf0505cfdc6a'
+async function mintGasPrice(){
+ const price=BigInt(await provider.send('eth_gasPrice',[]))
+ if(!rehearsal)return price
+ if(price>5000000000n)throw Error('Sepolia gas too high for publication. Retry later.')
+ return price*2n
+}
 function previewCost(usd){
  if(!current||!c)return
  const version=++quoteVersion
@@ -138,12 +147,12 @@ function previewCost(usd){
  if(!usd)return
  quoteTimer=setTimeout(async()=>{
   try{
-   const g=BigInt(await provider.send('eth_gasPrice',[]))
+   const g=await mintGasPrice()
    const [p,fee]=await c.quote(g)
    if(version!==quoteVersion)return
    const reserve=g*1600000n
    const dollars=n=>'$'+(Number(formatEther(n))*Number(p)/1e8).toFixed(2)
-   out.textContent='Chainlink ≈ '+dollars(fee)+' · Publication advance ≈ '+dollars(reserve)+' · Before gas ≈ '+dollars(fee+reserve+offer(usd,p))+'. The publisher returns the advance above its buffered gas estimate if your wallet accepts it. Final quote before signing.'
+   out.textContent=(rehearsal?'Sepolia uses 2× the suggested gas price to fund publication. ':'')+'Chainlink ≈ '+dollars(fee)+' · Publication advance ≈ '+dollars(reserve)+' · Before gas ≈ '+dollars(fee+reserve+offer(usd,p))+'. The publisher returns the advance above its buffered gas estimate if your wallet accepts it. Final quote before signing.'
   }catch{if(version===quoteVersion)out.textContent='Fee quote unavailable. Retry before minting.'}
  },350)
 }
@@ -154,7 +163,7 @@ async function mint(usd){
  await check()
  if(legacyMode&&address!==owner)throw Error('This earlier study is creator-only. Open the shared collection link.')
  if(current&&!await c.saleOpen())throw Error("Sale closed.")
- const g=BigInt(await provider.send('eth_gasPrice',[]))
+ const g=await mintGasPrice()
  const [p,fee]=await c.quote(g)
  const art=offer(usd,p)
  const reserve=legacyMode?0n:g*(current?1600000n:6000000n)
@@ -163,7 +172,7 @@ async function mint(usd){
  const opts={value:art+fee+reserve,gasPrice:g,type:0}
  const gas=await c.mint.estimateGas(...args,opts)
  const show=v=>formatEther(v)+(main?' ETH':' Sepolia ETH')+' (≈ $'+(Number(formatEther(v))*Number(p)/1e8).toFixed(2)+')'
- if(!confirm((main?'Real purchase · Ethereum Mainnet\n':'Test mint · Ethereum Sepolia\n')+(current?'Offer to treasury: ':'Offer (returned): ')+show(art)+'\nChainlink: '+show(fee)+'\nPublication advance: '+show(reserve)+'\nEstimated gas: '+show(gas*g)+'\nEstimated cost before partial advance refund: '+show((current?art:0n)+reserve+fee+gas*g)+'\nKeep the quoted gas price.'+(legacyMode?'':' Reveal needs no further signature.')+''))throw Error('Cancelled')
+ if(!confirm((main?'Real purchase · Ethereum Mainnet\n':'Test mint · Ethereum Sepolia\n')+(current?'Offer to treasury: ':'Offer (returned): ')+show(art)+'\nChainlink: '+show(fee)+'\nPublication advance: '+show(reserve)+'\nEstimated gas: '+show(gas*g)+'\nEstimated cost before partial advance refund: '+show((current?art:0n)+reserve+fee+gas*g)+(rehearsal?'\nSepolia gas price: 2× suggested to cover publication.':'')+'\nKeep the quoted gas price.'+(legacyMode?'':' Reveal needs no further signature.')+''))throw Error('Cancelled')
  const tx=await c.mint(...args,opts)
  status.textContent='Confirming mint…'
  const r=await tx.wait()
