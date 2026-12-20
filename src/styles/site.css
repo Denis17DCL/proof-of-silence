@@ -588,3 +588,22 @@ nav button,
   padding: 10px;
   color: var(--mint);
 }
+.wait h1 {
+  font-size: clamp(26px, 5vw, 36px);
+  margin: 28px 0;
+}
+.wait time {
+  display: block;
+  color: var(--mint);
+  font:
+    clamp(48px, 16vw, 88px)/1.2 Georgia,
+    serif;
+  font-variant-numeric: tabular-nums;
+  margin: 28px auto 8px;
+}
+.wait small {
+  margin-bottom: 30px;
+}
+.wait p {
+  color: var(--soft);
+}

@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test'
-test('a rejected signature leaves the assigned edition sealed and retryable', async ({ page }) => {
+test('countdown persists until assignment and a declined signature stays retryable', async ({
+  page,
+}) => {
+  let assigned = false
   const owner = '0x0000000000000000000000000000000000000001'
   await page.addInitScript((owner) => {
     Object.defineProperty(window, 'ethereum', {
@@ -17,13 +20,23 @@ test('a rejected signature leaves the assigned edition sealed and retryable', as
   await page.route('**/api/editions', (route) =>
     route.fulfill({
       json: {
-        cards: [{ id: 1, assigned: true, owner, price: 1, published: false }],
+        cards: [{ id: 1, assigned, owner, price: 1, published: false }],
         remaining: [249, 250, 200, 150, 80, 10, 9, 1, 50],
         sale: true,
       },
     }),
   )
+  await page.clock.install()
   await page.goto('/mint?id=1')
+  const timer = page.getByRole('timer')
+  await expect(timer).toHaveText(/01:00|00:59/)
+  await page.clock.fastForward(62000)
+  await expect(timer).toHaveText(/^\+00:0[23]$/)
+  await page.reload()
+  await expect(timer).toHaveText(/^\+00:/)
+  assigned = true
+  await page.clock.fastForward(6100)
+  await expect(timer).toHaveCount(0)
   const button = page.getByRole('button', { name: 'Inscribe my silence' })
   await button.click()
   await expect(page.getByRole('status')).toContainText(/rejected|denied|cancelled/i)

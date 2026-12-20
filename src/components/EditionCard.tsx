@@ -1,23 +1,41 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
+import { address } from '../lib/contract'
 import { type Edition, number } from '../lib/collection'
 import { inscribe } from '../lib/wallet'
 import { Player } from './Player'
 import { useSession } from './Session'
-export function Waiting() {
-  const [left, set] = useState(60)
+function Waiting({ id }: { id: number }) {
+  const [left, setLeft] = useState<number | null>(null)
   useEffect(() => {
-    const start = Date.now()
-    const timer = setInterval(() => set(60 - Math.floor((Date.now() - start) / 1000)), 1000)
+    const key = 'pos.wait.' + address.toLowerCase() + '.' + id
+    const now = Date.now()
+    let start = now
+    try {
+      const saved = Number(localStorage.getItem(key))
+      if (saved > 0 && saved <= now) start = saved
+      else localStorage.setItem(key, String(now))
+    } catch {}
+    const tick = () => setLeft(60 - Math.floor((Date.now() - start) / 1000))
+    tick()
+    const timer = setInterval(tick, 1000)
     return () => clearInterval(timer)
-  }, [])
+  }, [id])
+  const seconds = Math.abs(left ?? 60)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const overtime = left !== null && left < 0
   return (
-    <>
-      <h3>Please remain silent…</h3>
-      <p>Chainlink is choosing your nothing.</p>
-      <strong>{left > 0 ? 'About ' + left + 's left' : 'Still waiting for Chainlink…'}</strong>
-      <p>You can come back to My Collection at any time.</p>
-    </>
+    <div className="wait">
+      <h1>Please remain silent…</h1>
+      <time role="timer" aria-describedby="wait-label">
+        {overtime ? '+' : ''}
+        {pad(Math.floor(seconds / 60))}:{pad(seconds % 60)}
+      </time>
+      <small id="wait-label">
+        {overtime ? 'Beyond the estimate · still waiting' : 'Estimated time remaining'}
+      </small>
+      <p>Chainlink is choosing your nothing…</p>
+    </div>
   )
 }
 export function EditionCard({ item, detail = false }: { item: Edition; detail?: boolean }) {
@@ -77,7 +95,7 @@ export function EditionCard({ item, detail = false }: { item: Edition; detail?: 
             </button>
           </>
         ) : (
-          <Waiting />
+          <Waiting key={item.id} id={item.id} />
         )
       ) : (
         <>
