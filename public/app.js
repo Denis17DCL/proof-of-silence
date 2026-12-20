@@ -264,6 +264,15 @@ const definitions=[
 ['Unspoken Words','Everything you meant to say, counted word by word.'],
 ['Artistic Pretentiousness','How long you can stare at a wall socket before the guard tells you it’s a wall socket.']]
 const sets=[[0,6,4],[0,7,3],[6,2,0],[4,2,1],[1,5,7],[5,1,7],[3,5,6],[],[7,0,1]]
+const categoryOrder=[7,6,5,8,4,3,2,0,1]
+const homeV6=pos.on&&!pos.v7&&!pos.main&&!pos.legacyMode&&pos.target.toLowerCase()==='0x92df721d5064c5d951bb424015e6f83851894756'
+$('#homeMore').hidden=!homeV6
+if(!homeV6&&$('#chainMark'))$('#chainMark').textContent='ABOUT THE PROJECT'
+if(pos.v7)$('article p:nth-of-type(3)').textContent='Mint a sealed NFT. Choose when to reveal it and discover your piece.'
+if(homeV6)$('#homeRarities').innerHTML=categoryOrder.map(k=>{
+ const traits=sets[k].map(i=>definitions[i][0]).join(' · ')
+ return `<details><summary><span>${names[k]} Silence</span><span aria-label="${counts[k]} editions">${counts[k]}</span><span>${counts[k]/10}%</span></summary><p>${rarityNotes[k]}</p>${traits?'<small>'+traits+'</small>':''}</details>`
+}).join('')
 const themeGuide={"Contemporary Art": [23, "The pause between “I could do that” and “Then why didn’t you?”"], "Art Market": [13, "The seconds between the last bid and the fall of the hammer."], "Performance": [14, "A whole room holding its breath, unsure whether applause would ruin the piece."], "Countries": [16, "The moment a familiar gesture means something entirely different across a border."], "Science": [18, "The lab goes quiet. Someone runs the experiment again."], "Literature": [17, "You close the book and sit with someone who never existed."], "Philosophy": [98, "A perfectly ordinary question keeps you awake until sunrise."], "Music": [17, "The conductor’s hands are still up. The last note is gone."], "Cinema": [18, "The credits roll. The people you came with are waiting for you to stand up."], "Technology": [19, "A blinking cursor where a reply ought to be."], "History": [17, "The room just before someone signs a document that will redraw a map."], "Sport": [16, "The ball is in the air. Fifty thousand people forget to breathe."], "Everyday Life": [713, "A fork stops halfway to someone’s mouth. You replay what you just said."]}
 const topics=['Contemporary Art','Art Market','Performance','Countries','Science','Literature','Philosophy','Music','Cinema','Technology','History','Sport','Everyday Life']
 const theme=$('#theme'),sortRank=$('#sortRank')
@@ -316,7 +325,7 @@ async function explore(section){
  return}
  if(tab==='rarities'){
  const v3=pos.current||(!pos.connected&&pos.on&&!pos.legacyMode)
- const rows=[7,6,5,8,4,3,2,0,1].map(k=>{
+ const rows=categoryOrder.map(k=>{
   const traits=sets[k].map(i=>definitions[i][0]).join(' · ')
   return `<div class="entry"><div><h3>${names[k]} Silence</h3><div class="supply">${counts[k]} / 1,000 · ${counts[k]/10}%</div></div><div><p>${rarityNotes[k]}</p>${traits?'<p class="traitList">'+traits+'</p>':''}</div></div>`
  }).join('')

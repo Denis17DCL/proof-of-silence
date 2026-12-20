@@ -111,23 +111,76 @@ header b{font-size:17px}
 #guide p.rarityIntro{margin:12px 0 20px;max-width:800px}
 #guide .entry .traitList{font:12px/1.6 monospace;color:#9ba8a5}
 @media(max-width:740px){#collectionIntro{align-items:start;flex-direction:column;gap:10px}}
+#chainMark{font:11px/1.5 monospace;letter-spacing:1.3px}
+#chainMark:before{content:"";display:inline-block;width:6px;height:6px;margin:0 9px 2px 0;border-radius:50%;background:var(--mint)}
+#homeMore{grid-column:1/-1;text-align:left;min-width:0}
+#homeMore .chapter,.steps{border-top:1px solid #293532;padding:clamp(36px,6vw,76px) 0}
+#homeMore .chapter{display:grid;grid-template-columns:1fr 1.15fr;gap:8vw}
+#homeMore small,#homeMore a:not(.cta),#homeMore h2 span,#verified{color:var(--mint)}
+#homeMore h2{font:normal clamp(34px,3.6vw,49px)/1.06 Georgia;letter-spacing:-1.4px;margin:20px 0}
+#homeMore h3{font:30px Georgia;margin:24px 0 0}
+#homeMore p{color:#b5c2bf;font:16px/1.6 Arial;margin:14px 0}
+#homeMore a:not(.cta){display:inline-block;margin:10px 0;font:15px Arial}
+.spec{padding:26px clamp(18px,3vw,34px);background:#0e1414;border:1px solid #243330;border-radius:16px;align-self:center}
+.spec dl{display:grid;grid-template-columns:1fr auto;gap:12px;font:14px Arial;margin:18px 0 26px}
+.spec dl:last-child{margin-bottom:0}
+.spec dd{margin:0;text-align:right;font:13px monospace}
+#stored dd{color:var(--mint)}
+#homeRarities details{border-bottom:1px solid #293532}
+#homeRarities summary{display:grid;align-items:center;grid-template-columns:1fr 3ch 5ch 1ch;gap:14px;font:14px monospace;text-align:right;color:#c1cdca;padding:15px 0}
+#homeRarities summary::-webkit-details-marker{display:none}
+#homeRarities summary span:first-child{font:21px Georgia;text-align:left;color:#f2f4ed}
+#homeRarities summary:after{content:"+";color:var(--mint)}
+#homeRarities details[open] summary:after{content:"−"}
+#homeRarities summary:hover span:first-child{color:var(--mint)}
+#homeRarities details p{margin:0 0 12px;font-size:15px}
+#homeRarities details small{display:block;letter-spacing:0;margin:0 0 18px;line-height:1.6}
+.stepsGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4vw;margin-bottom:20px}
+@media(max-width:850px){#homeMore{margin-top:36px}#homeMore .chapter,.stepsGrid{grid-template-columns:1fr;gap:14px}#homeRarities summary{gap:8px;font-size:12px}#homeRarities summary span:first-child{font-size:18px}.stepsGrid h3{margin-top:14px}}
 </style>
 <header><a href="#about"><b>Proof of Silence</b></a><div class="links"><a href="#about">About</a><a href="#explore">Explore</a><a href="#mint">Mint</a><a href="#collection">My Collection</a></div><div class="total"><strong id="minutes">—</strong> min <small>GLOBAL SILENCE</small></div><div class="account"><button id="wallet" title="Connect or refresh wallet">Connect wallet</button><div><a id="mode" href="/?sepolia#mint">Demo</a><a id="demoLink" href="/?demo#about" hidden>Demo</a></div></div></header><div id="chainBar"><button id="deployFull" hidden>Deploy 1,000 · Sepolia</button><span id="operator"></span><span id="chainStatus" role="status"></span></div>
 <main id="listen" hidden><article hidden>
-<small>ABOUT THE PROJECT</small>
+<small id="chainMark">100% ON-CHAIN AFTER INSCRIPTION</small>
 <h2>Proof of Silence</h2>
 <p>We recorded absolutely nothing.<br>1,000 times.</p>
 <p>Each piece lasts 30 seconds. A few words give your imagination something to do.</p>
-<p>As each work is published, the Ethereum Sepolia blockchain stores its description and the code for its silent player.</p>
-<details id="proof"><summary>Mathematically verifiable silence</summary><p>30 seconds × 44,100 samples per second. Every sample in this player should be zero.</p><button id="verify">Verify silence</button><output id="verified" aria-live="polite"></output></details>
-
+<p>Inscribe your piece to store its words, artwork and player on Ethereum Sepolia.</p>
 <p>Some call it conceptual art. Others call it nothing. Both are correct.</p>
 <p class="artline">Listen. Feel the difference.</p>
 <a class="cta" href="#mint">Mint your moment of silence</a>
 <p><a href="/?contract=0x92dF721D5064C5D951bb424015e6f83851894756#mint" style="color:var(--mint)">Sepolia testnet ↗</a> · <a href="https://sepolia.etherscan.io/address/0x92dF721D5064C5D951bb424015e6f83851894756" target="_blank" rel="noopener">Contract ↗</a></p></article><div class="deck"><select aria-label="Select NFT"></select><canvas width="800" height="800"></canvas><div id="num"></div><section aria-live="polite"></section>
 <aside><time>00:00</time><i><em></em></i>00:30</aside>
 <nav><button aria-label="Previous NFT">⏮</button><button id="play" aria-label="Play">▶</button><button aria-label="Next NFT">⏭</button></nav>
-<div id="traits"></div></div></main>
+<div id="traits"></div></div>
+<div id="homeMore">
+<div class="chapter">
+<div><small>01　 /　 ETHEREUM SEPOLIA</small>
+<h2>We put nothing on the blockchain.<br><span>Literally.</span></h2>
+<p>While a piece is sealed, its text stays in the private catalog. Inscription puts the work on Ethereum, including the code that generates the silence.</p>
+<p>The player creates 1,323,000 samples in your browser. Check every one for yourself.</p>
+<button id="verify">Verify silence</button><output id="verified" aria-live="polite"></output>
+</div>
+<div class="spec">
+<small>SILENCE　 /　 MONO</small>
+<dl><dt>Duration</dt><dd>30 sec</dd><dt>Sample rate</dt><dd>44,100 Hz</dd><dt>Amplitude</dt><dd>0</dd></dl>
+<small>AFTER INSCRIPTION</small>
+<dl id="stored"><dt>Silence generator</dt><dd>On-chain ✓</dd><dt>Description</dt><dd>On-chain ✓</dd><dt>Artwork</dt><dd>On-chain ✓</dd><dt>Interactive player</dt><dd>On-chain ✓</dd><dt>Metadata</dt><dd>On-chain ✓</dd></dl>
+</div>
+</div>
+<div class="chapter">
+<div><small>02　 /　 1,000 EDITIONS</small><h2>The Collection</h2>
+<p>Nine categories of silence. Thirteen themes set the scene. Eight traits measure everything from inner peace to artistic pretentiousness.</p>
+<p>Only 20 pieces belong to the three rarest categories. Open a row to see what makes each one different.</p>
+<a href="#explore">Explore the collection →</a></div>
+<div id="homeRarities"></div>
+</div>
+<div class="steps"><small>03　 /　 HOW IT WORKS</small>
+<div class="stepsGrid">
+<div><h3>Mint</h3><p>Choose your offer from $1 in test ETH. You pay the offer, Chainlink fee and gas. Chainlink randomly selects your piece using the odds for your offer.</p></div>
+<div><h3>Inscribe</h3><p>Keep it sealed or unlock playback. Sign a free ownership check, then pay gas in a second transaction to record your work on Sepolia.</p></div>
+<div><h3>Play</h3><p>Press Play to see the words as your 30 seconds begin. Once inscribed, your piece is open to everyone in Explore.</p></div>
+</div><a class="cta" href="#mint">Mint your moment of silence</a></div>
+</div></main>
 <main id="explore" hidden>
 <small>PROOF OF SILENCE　 /　 1,000 EDITIONS</small>
 <h1>Explore</h1>
@@ -243,7 +296,7 @@ document.querySelector('#verify').onclick=()=>{
 }
 play.onclick=toggle;prev.onclick=()=>load(index-1);next.onclick=()=>load(index+1);menu.onchange=()=>load(menu.selectedIndex)
 document.onclick=e=>{if(document.body.className&&e.target===document.body)load(index)}
-document.onkeydown=e=>{if($('#listen').hidden){if(inlineCard&&e.key==='Escape')load(index);return}if(e.key==='Escape')load(index)
+document.onkeydown=e=>{if(e.target.closest("summary,#verify"))return;if($('#listen').hidden){if(inlineCard&&e.key==='Escape')load(index);return}if(e.key==='Escape')load(index)
 else if(e.target!==menu||document.body.className){if(e.key==='ArrowLeft')prev.click();if(e.key==='ArrowRight')next.click();if(e.code==='Space'){e.preventDefault();if(!e.repeat)toggle()}}}
 function draw(){
 if(playing){elapsed=performance.now()/1000-start;if(elapsed>=30)load(index);else update()}
@@ -258,4 +311,4 @@ ctx.lineTo(400+r*Math.cos(a),400+r*Math.sin(a))}
 ctx.strokeStyle='rgba(165,248,220,'+(.18+.42*Math.sin(j*.05)**2)+')';ctx.stroke()}
 ctx.fillStyle='#abf6db';ctx.beginPath();ctx.arc(400,400,6,0,7);ctx.fill()}
 let sent=0;elapsed=0;draw();setInterval(()=>{if(playing)draw()},50)
-</script><script src="full.js?v=338db9cfab4c"></script><script src="app.js?v=23b5b5bd9ee2"></script></html>
+</script><script src="full.js?v=338db9cfab4c"></script><script src="app.js?v=7f5e4c2fcd5a"></script></html>
