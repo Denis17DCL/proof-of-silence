@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { address } from '../lib/contract'
-import { type Edition, number } from '../lib/collection'
+import { type Edition, names, number } from '../lib/collection'
 import { inscribe } from '../lib/wallet'
 import { Player } from './Player'
 import { useSession } from './Session'
@@ -59,6 +59,7 @@ function Waiting({ id }: { id: number }) {
 export function EditionCard({ item, detail = false }: { item: Edition; detail?: boolean }) {
   const { session, account, busy, run } = useSession()
   const mine = account === item.owner
+  const category = item.k == null ? null : <p>{names[item.k]} Silence</p>
   return (
     <div className="piece">
       <small>
@@ -103,6 +104,7 @@ export function EditionCard({ item, detail = false }: { item: Edition; detail?: 
         item.assigned ? (
           <>
             <Seal minted />
+            {category}
             <h3>Ready to inscribe</h3>
             <p>Sign a free ownership check, then confirm the gas to store the work on Sepolia.</p>
             <button
@@ -120,6 +122,7 @@ export function EditionCard({ item, detail = false }: { item: Edition; detail?: 
         <>
           <Seal minted />
           <small className="sealed-label">Sealed</small>
+          {category}
           {mine && (
             <Link className="link" href={'/mint?id=' + item.id}>
               {item.assigned ? 'Inscribe →' : 'Waiting for Chainlink →'}

@@ -19,6 +19,7 @@ test.beforeEach(async ({ page }) => {
           },
           {
             id: 2,
+            k: 5,
             assigned: true,
             published: false,
             owner: '0x0000000000000000000000000000000000000001',
@@ -68,4 +69,13 @@ test('the mint floor and odds cap are enforced by the UI', async ({ page }) => {
   const odds = await page.locator('.row').allTextContents()
   await page.getByText('$500', { exact: true }).click()
   expect(await page.locator('.row').allTextContents()).toEqual(odds)
+})
+
+test('assigned sealed editions show only their category and no player', async ({ page }) => {
+  await page.goto('/explore')
+  await page.getByLabel('Status').selectOption('Sealed')
+  const piece = page.locator('.piece')
+  await expect(piece).toHaveCount(1)
+  await expect(piece).toContainText('Super Rare Silence')
+  await expect(piece.locator('button, .traits span, details')).toHaveCount(0)
 })

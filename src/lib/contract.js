@@ -1,7 +1,23 @@
 export const address =
   process.env.NEXT_PUBLIC_CONTRACT_ADDRESS || '0x92dF721D5064C5D951bb424015e6f83851894756'
 export const explorer = 'https://sepolia.etherscan.io'
+export const errorMessages = {
+  SaleClosed: 'The sale is closed.',
+  SoldOut: 'All 1,000 editions have been minted.',
+  OfferTooLarge: 'Reduce your offer and try again.',
+  RefreshQuote: 'The quote changed. Review the price and try again.',
+  StalePrice: 'The ETH price feed is unavailable. Please retry later.',
+  InvalidRequest: 'Chainlink could not accept this request.',
+  NotHolder: 'Connect the wallet that owns this edition.',
+  NotAssigned: 'Chainlink has not assigned the work yet.',
+  AlreadyInscribed: 'This work is already inscribed. Refresh your collection.',
+  EmptyBody: 'Inscription data is missing.',
+  InvalidProof: 'The work does not match the collection commitment.',
+  NothingToClaim: 'No funds are available to claim.',
+  TransferFailed: 'The receiving address could not accept ETH.',
+}
 export const abi = [
+  ...Object.keys(errorMessages).map((name) => 'error ' + name + '()'),
   'function supply() view returns(uint)',
   'function root() view returns(bytes32)',
   'function creator() view returns(address)',
@@ -13,9 +29,8 @@ export const abi = [
   'function mint(uint) payable',
   'function inscribe(uint,string,bytes32,bytes32[10])',
   'function setSale(bool)',
-  'function settle()',
-  'function processed() view returns(uint)',
-  'function ready(uint) view returns(bool)',
+  'function owner() view returns(address)',
+  'function contractURI() view returns(string)',
   'function refundCredit(address) view returns(uint)',
   'function claimRefund(address)',
   'event Requested(uint indexed id,uint indexed requestId,uint art,uint fee)',

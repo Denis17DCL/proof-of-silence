@@ -3,7 +3,11 @@ pragma solidity 0.8.30;
 import '@openzeppelin/contracts/token/ERC721/ERC721.sol';
 import {Artwork} from './Artwork.sol';
 import '@openzeppelin/contracts/token/common/ERC2981.sol';
-import '@openzeppelin/contracts/utils/ReentrancyGuard.sol';
+import {ReentrancyGuardTransient} from '@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol';
+import {Ownable} from '@openzeppelin/contracts/access/Ownable.sol';
+import {Ownable2Step} from '@openzeppelin/contracts/access/Ownable2Step.sol';
+import {Distribution} from './Distribution.sol';
+
 interface Wrapper {
     function calculateRequestPriceNative(uint32, uint32) external view returns (uint);
     function estimateRequestPriceNative(uint32, uint32, uint) external view returns (uint);
@@ -15,37 +19,57 @@ interface Wrapper {
     ) external payable returns (uint);
 }
 interface Feed {
+    function decimals() external view returns (uint8);
     function latestRoundData() external view returns (uint80, int256, uint, uint, uint80);
 }
-contract ProofOfSilence is ERC721, ERC2981, ReentrancyGuard {
+contract ProofOfSilence is ERC721, ERC2981, Ownable2Step, ReentrancyGuardTransient {
+    error InvalidAddress();
+    error InvalidCommitment();
+    error InvalidPage();
+    error InvalidFeed();
+    error StalePrice();
+    error SaleClosed();
+    error SaleMustBeClosed();
+    error SoldOut();
+    error RefreshQuote();
+    error OfferTooLarge();
+    error InvalidRequest();
+    error InvalidFulfillment();
+    error NothingToClaim();
+    error TransferFailed();
+    error NotHolder();
+    error NotAssigned();
+    error AlreadyInscribed();
+    error EmptyBody();
+    error InvalidProof();
+    error InvalidSample();
+    error OwnershipRequired();
+
+    event TreasuryChanged(address indexed recipient);
+    event RoyaltyReceiverChanged(address indexed recipient);
+    event OraclesChanged(address indexed wrapper, address indexed feed);
+    event ContractURIUpdated();
+    event TreasuryDeferred(uint indexed id, uint amount);
+    event TreasuryPaid(address indexed recipient, uint amount);
+
+    uint32 public constant CALLBACK_GAS_LIMIT = 300000;
+    uint96 public constant ROYALTY_BPS = 750;
     Wrapper public wrapper;
     Feed public feed;
-    function configure() private {
-        if (block.chainid == 11155111) {
-            wrapper = Wrapper(0x195f15F2d49d693cE265b4fB0fdDbE15b1850Cc1);
-            feed = Feed(0x694AA1769357215DE4FAC081bf1f309aDC325306);
-        } else {
-            require(block.chainid == 1);
-            wrapper = Wrapper(0x02aae1A04f9828517b3007f83f6181900CaD910c);
-            feed = Feed(0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419);
-        }
-    }
-    uint32 constant limit = 1300000;
-    address public creator;
+    uint public unpaidTreasury;
     uint public supply;
     bytes32 public immutable root;
     event Inscribed(uint indexed id);
-    uint public processed;
-    mapping(uint => uint) public requests;
+    // A retired wrapper can only fulfill requests that it originally accepted.
+    mapping(address => mapping(uint => uint)) public requests;
     mapping(uint => uint) public offers;
-    mapping(uint => uint) private random;
-    mapping(uint => bool) public ready;
     mapping(uint => string) private bodies;
     function inventory() external view returns (uint16[9] memory) {
         return remaining;
     }
     function page(uint start, uint end) external view returns (uint[] memory rows) {
-        require(start > 0 && end <= supply + 1 && end - start <= 100);
+        if (start == 0 || end < start || end > supply + 1 || end - start > 100)
+            revert InvalidPage();
         rows = new uint[](end - start);
         for (uint j = start; j < end; j++)
             rows[j - start] =
@@ -54,7 +78,7 @@ contract ProofOfSilence is ERC721, ERC2981, ReentrancyGuard {
                 (assigned[j] << 160) |
                 (offers[j] << 176);
     }
-    uint16[9] private remaining = [uint16(250), 250, 200, 150, 80, 10, 9, 1, 50];
+    uint16[9] private remaining = Distribution.sizes();
     mapping(uint => uint16) private swaps;
     mapping(uint => uint) public boost;
     mapping(uint => uint) public assigned;
@@ -65,35 +89,92 @@ contract ProofOfSilence is ERC721, ERC2981, ReentrancyGuard {
     address payable public treasury;
     bool public saleOpen;
     event SaleChanged(bool open);
-    function setSale(bool open) external {
-        require(msg.sender == creator);
+    constructor(
+        address payable recipient,
+        bytes32 commitment,
+        address vrf,
+        address usdFeed
+    ) ERC721('Proof of Silence', 'POS') Ownable(msg.sender) {
+        if (commitment == bytes32(0)) revert InvalidCommitment();
+        root = commitment;
+        _setTreasury(recipient);
+        _setReceiver(recipient);
+        _setOracles(vrf, usdFeed);
+    }
+
+    function creator() external view returns (address) {
+        return owner();
+    }
+    function renounceOwnership() public pure override {
+        revert OwnershipRequired();
+    }
+    function setSale(bool open) external onlyOwner {
         saleOpen = open;
         emit SaleChanged(open);
     }
-    constructor(address payable recipient, bytes32 commitment) ERC721('Proof of Silence', 'POS') {
-        require(commitment != bytes32(0));
-        root = commitment;
-        configure();
-        require(recipient != address(0) && recipient != msg.sender);
-        treasury = recipient;
-        _setDefaultRoyalty(recipient, 750);
-        creator = msg.sender;
+
+    function setTreasury(address payable recipient) external onlyOwner {
+        _setTreasury(recipient);
     }
+
+    function _setTreasury(address payable recipient) private {
+        if (recipient == address(0) || recipient == address(this)) revert InvalidAddress();
+        treasury = recipient;
+        emit TreasuryChanged(recipient);
+    }
+
+    function setRoyaltyReceiver(address recipient) external onlyOwner {
+        _setReceiver(recipient);
+    }
+    function _setReceiver(address recipient) private {
+        if (recipient == address(0) || recipient == address(this)) revert InvalidAddress();
+        _setDefaultRoyalty(recipient, ROYALTY_BPS);
+        emit RoyaltyReceiverChanged(recipient);
+        emit ContractURIUpdated();
+    }
+
+    function setOracles(address vrf, address usdFeed) external onlyOwner {
+        if (saleOpen) revert SaleMustBeClosed();
+        _setOracles(vrf, usdFeed);
+    }
+    function _setOracles(address vrf, address usdFeed) private {
+        if (vrf.code.length == 0 || usdFeed.code.length == 0) revert InvalidAddress();
+        if (Feed(usdFeed).decimals() != 8) revert InvalidFeed();
+        wrapper = Wrapper(vrf);
+        feed = Feed(usdFeed);
+        emit OraclesChanged(vrf, usdFeed);
+    }
+
+    function withdrawTreasury() external nonReentrant {
+        uint amount = unpaidTreasury;
+        if (amount == 0) revert NothingToClaim();
+        unpaidTreasury = 0;
+        address payable recipient = treasury;
+        (bool ok, ) = recipient.call{value: amount}('');
+        if (!ok) revert TransferFailed();
+        emit TreasuryPaid(recipient, amount);
+    }
+
+    function contractURI() external view returns (string memory) {
+        (address recipient, ) = royaltyInfo(0, 10000);
+        return Artwork.collection(recipient, ROYALTY_BPS);
+    }
+
     function supportsInterface(bytes4 i) public view override(ERC721, ERC2981) returns (bool) {
         return i == 0x49064906 || super.supportsInterface(i);
     }
     function price() public view returns (uint) {
         (, int p, , uint t, ) = feed.latestRoundData();
-        require(
-            p > 0 &&
-                t <= block.timestamp &&
-                block.timestamp - t < (block.chainid == 1 ? 2 hours : 26 hours),
-            'Feed stale'
-        );
+        if (
+            p <= 0 ||
+            t == 0 ||
+            t > block.timestamp ||
+            block.timestamp - t >= (block.chainid == 1 ? 2 hours : 26 hours)
+        ) revert StalePrice();
         return uint(p);
     }
     function quote(uint gasPrice) external view returns (uint, uint) {
-        return (price(), wrapper.estimateRequestPriceNative(limit, 1, gasPrice));
+        return (price(), wrapper.estimateRequestPriceNative(CALLBACK_GAS_LIMIT, 1, gasPrice));
     }
     function bonus(uint usd) public pure returns (uint) {
         if (usd >= 100e18) return 2e6;
@@ -113,52 +194,49 @@ contract ProofOfSilence is ERC721, ERC2981, ReentrancyGuard {
         return (bits * 301030) >> 20;
     }
     function mint(uint art) external payable nonReentrant {
-        require(saleOpen, 'Sale closed');
-        require(supply < 1000);
-        uint usd = (art * price()) / 1e8;
-        uint fee = wrapper.calculateRequestPriceNative(limit, 1);
-        require(usd >= 1e18 && msg.value >= art + fee, 'Refresh quote');
+        if (!saleOpen) revert SaleClosed();
+        if (supply >= Distribution.SUPPLY) revert SoldOut();
+        uint rate = price();
+        if (art > type(uint).max / rate) revert OfferTooLarge();
+        uint usd = (art * rate) / 1e8;
+        if (usd / 1e16 >= 1 << 79) revert OfferTooLarge();
+        Wrapper oracle = wrapper;
+        uint fee = oracle.calculateRequestPriceNative(CALLBACK_GAS_LIMIT, 1);
+        if (usd < 1e18 || msg.value < art || msg.value - art < fee) revert RefreshQuote();
         uint id = ++supply;
         boost[id] = bonus(usd);
         bytes memory extra = abi.encodeWithSelector(bytes4(keccak256('VRF ExtraArgsV1')), true);
         offers[id] = usd / 1e16;
-        uint pending = wrapper.requestRandomWordsInNative{value: fee}(
-            limit,
+        uint pending = oracle.requestRandomWordsInNative{value: fee}(
+            CALLBACK_GAS_LIMIT,
             block.chainid == 1 ? 12 : 3,
             1,
             extra
         );
-        require(pending != 0);
-        requests[pending] = id;
+        if (pending == 0 || requests[address(oracle)][pending] != 0) revert InvalidRequest();
+        requests[address(oracle)][pending] = id;
         emit Requested(id, pending, art, fee);
         _safeMint(msg.sender, id);
-        (bool sent, ) = treasury.call{value: art}('');
-        require(sent);
+        (bool sent, ) = treasury.call{value: art, gas: 50000}('');
+        if (!sent) {
+            unpaidTreasury += art;
+            emit TreasuryDeferred(id, art);
+        }
         uint excess = msg.value - art - fee;
         if (excess != 0) {
             refund(id, payable(msg.sender), excess);
         }
     }
     function rawFulfillRandomWords(uint requestId, uint256[] calldata words) external {
-        uint id = requests[requestId];
-        require(msg.sender == address(wrapper) && id != 0);
-        delete requests[requestId];
-        random[id] = words[0];
-        ready[id] = true;
-        settle();
-    }
-    function settle() public {
-        for (uint i; i < 2 && ready[processed + 1]; i++) {
-            uint id = ++processed;
-            assign(id, random[id]);
-            delete random[id];
-            delete ready[id];
-        }
+        uint id = requests[msg.sender][requestId];
+        if (id == 0 || words.length != 1) revert InvalidFulfillment();
+        delete requests[msg.sender][requestId];
+        assign(id, words[0]);
     }
     function assign(uint id, uint word) private {
         uint b = boost[id];
 
-        uint16[9] memory sizes = [uint16(250), 250, 200, 150, 80, 10, 9, 1, 50];
+        uint16[9] memory sizes = Distribution.sizes();
         uint[9] memory weights;
         uint total;
         for (uint i; i < 9; i++) {
@@ -193,7 +271,7 @@ contract ProofOfSilence is ERC721, ERC2981, ReentrancyGuard {
             emit Assigned(id, slot);
             return;
         }
-        revert();
+        assert(false);
     }
     function published(uint id) public view returns (bool) {
         return bytes(bodies[id]).length != 0;
@@ -204,10 +282,11 @@ contract ProofOfSilence is ERC721, ERC2981, ReentrancyGuard {
 
     function claimRefund(address payable recipient) external nonReentrant {
         uint amount = refundCredit[msg.sender];
-        require(amount != 0 && recipient != address(0));
+        if (amount == 0) revert NothingToClaim();
+        if (recipient == address(0)) revert InvalidAddress();
         delete refundCredit[msg.sender];
         (bool sent, ) = recipient.call{value: amount}('');
-        require(sent);
+        if (!sent) revert TransferFailed();
         emit RefundClaimed(msg.sender, recipient, amount);
     }
     function inscribe(
@@ -217,8 +296,10 @@ contract ProofOfSilence is ERC721, ERC2981, ReentrancyGuard {
         bytes32[10] calldata proof
     ) external nonReentrant {
         uint s = assigned[id];
-        require(msg.sender == ownerOf(id));
-        require(s > 0 && !published(id));
+        if (msg.sender != ownerOf(id)) revert NotHolder();
+        if (s == 0) revert NotAssigned();
+        if (published(id)) revert AlreadyInscribed();
+        if (bytes(body).length == 0) revert EmptyBody();
         bytes32 h = sha256(abi.encodePacked(uint16(s), salt, body));
         uint idx = s - 1;
         for (uint i; i < 10; i++) {
@@ -228,7 +309,7 @@ contract ProofOfSilence is ERC721, ERC2981, ReentrancyGuard {
                     : sha256(abi.encodePacked(proof[i], h));
             idx >>= 1;
         }
-        require(h == root);
+        if (h != root) revert InvalidProof();
         bodies[id] = body;
         emit Inscribed(id);
         emit MetadataUpdate(id);
@@ -242,11 +323,11 @@ contract ProofOfSilence is ERC721, ERC2981, ReentrancyGuard {
         }
     }
     function sampleAt(uint index) external pure returns (int16) {
-        require(index < 1323000);
+        if (index >= 1323000) revert InvalidSample();
         return 0;
     }
     function tokenURI(uint id) public view override returns (string memory) {
         _requireOwned(id);
-        return Artwork.render(id, bodies[id], assigned[id] == 950);
+        return Artwork.render(id, bodies[id], assigned[id]);
     }
 }

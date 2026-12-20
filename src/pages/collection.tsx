@@ -70,18 +70,6 @@ export default function Collection() {
               >
                 {data?.sale ? 'Close' : 'Open'} sale
               </button>
-              {data?.canSettle && (
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    run(async () => {
-                      await (await session.contract.settle()).wait()
-                    })
-                  }
-                >
-                  Process ready assignments
-                </button>
-              )}
             </details>
           )}
           <p>

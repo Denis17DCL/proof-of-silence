@@ -11,6 +11,8 @@ export function verifyWorks() {
     const k = inventory.findIndex((n) => n > 0)
     assert.equal(row.k, k)
     inventory[k]--
+    assert.ok(row.body.length > 0)
+    if (k === 7) assert.equal(row.line, '')
     assert.equal(JSON.parse('{' + row.body + '}').description, row.line)
     assert.equal(row.proof.length, 10)
     rows.push(row)

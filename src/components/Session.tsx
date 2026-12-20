@@ -9,6 +9,8 @@ import {
 } from 'react'
 import { useRouter } from 'next/router'
 import Link from 'next/link'
+import { isError, Interface } from 'ethers'
+import { abi, errorMessages } from '../lib/contract'
 import { wallet, type Session } from '../lib/wallet'
 import type { Inventory } from '../lib/collection'
 const disconnected = 'proof.wallet.disconnected'
@@ -80,6 +82,13 @@ function useStateModel() {
       message('')
       await refresh()
     } catch (error) {
+      if (isError(error, 'CALL_EXCEPTION') && error.data && error.data.length >= 10) {
+        const name = new Interface(abi).getError(error.data.slice(0, 10))?.name
+        if (name && Object.hasOwn(errorMessages, name)) {
+          message(errorMessages[name as keyof typeof errorMessages])
+          return
+        }
+      }
       message(
         error instanceof Error
           ? ('shortMessage' in error ? String(error.shortMessage) : error.message).slice(0, 180)

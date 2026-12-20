@@ -3,16 +3,50 @@ pragma solidity 0.8.30;
 import {Base64} from '@openzeppelin/contracts/utils/Base64.sol';
 import {Strings} from '@openzeppelin/contracts/utils/Strings.sol';
 
+import {Distribution} from './Distribution.sol';
 library Artwork {
     using Strings for uint;
-    function render(
-        uint id,
-        string memory body,
-        bool absolute
-    ) internal pure returns (string memory) {
+    function collection(address receiver, uint bps) internal pure returns (string memory) {
+        string memory image = Base64.encode(
+            bytes(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500"><rect width="500" height="500" fill="#080a0b"/><g stroke="#abf6db" fill="none"><circle cx="250" cy="250" r="180"/><circle cx="250" cy="250" r="170"/></g><circle cx="250" cy="250" r="6" fill="#abf6db"/></svg>'
+            )
+        );
+        bytes memory json = abi.encodePacked(
+            '{"name":"Proof of Silence","description":"1,000 moments of silence. Each track lasts 30 seconds.","external_link":"https://proofofsilence.art","image":"data:image/svg+xml;base64,',
+            image,
+            '","seller_fee_basis_points":',
+            bps.toString(),
+            ',"fee_recipient":"',
+            Strings.toHexString(receiver),
+            '"}'
+        );
+        return string.concat('data:application/json;base64,', Base64.encode(json));
+    }
+    function sealedData(uint slot) private pure returns (string memory) {
+        if (slot == 0) return '"description":"Sealed"';
+        string[9] memory names = [
+            'Awkward',
+            'Funny',
+            'Social',
+            'Painful',
+            'Existential',
+            'Super Rare',
+            'Sacred',
+            'Absolute',
+            'Art'
+        ];
+        return
+            string.concat(
+                '"description":"Sealed","attributes":[{"trait_type":"Category","value":"',
+                names[Distribution.category(slot)],
+                ' Silence"}]'
+            );
+    }
+    function render(uint id, string memory body, uint slot) internal pure returns (string memory) {
         bool inscribed = bytes(body).length != 0;
         string memory title = string.concat('Proof of Silence #', id.toString());
-        bool blank = inscribed && absolute;
+        bool blank = inscribed && Distribution.category(slot) == Distribution.ABSOLUTE;
         string memory rings = '';
         if (!blank) {
             for (uint i; i < 15; i++)
@@ -37,7 +71,7 @@ library Artwork {
             rings,
             '</svg>'
         );
-        string memory data = inscribed ? body : '"description":"Sealed"';
+        string memory data = inscribed ? body : sealedData(slot);
         string memory player = '';
         if (inscribed) {
             bytes memory html = abi.encodePacked(

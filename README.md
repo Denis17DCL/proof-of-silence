@@ -11,15 +11,15 @@ Each track contains 30 seconds of silence. Press Play and a sentence sets the sc
 Proof of Silence currently runs on **Ethereum Sepolia**. Use test ETH only. Listening to previews and inscribed works requires no wallet.
 
 1. **Mint.** Choose an offer starting at the equivalent of US$1 in test ETH. Your wallet also covers the Chainlink fee and network gas. Higher offers increase the odds of the three rarest categories up to $100. Anything above $100 has the same odds.
-2. **Wait.** Chainlink VRF supplies randomness. The contract assigns a work from the remaining editions in mint order. You can leave and return to [My Collection](https://proofofsilence.art/collection).
+2. **Wait.** Chainlink VRF supplies randomness. The contract assigns a work from the remaining editions. You can leave and return to [My Collection](https://proofofsilence.art/collection).
 3. **Inscribe.** You can keep the NFT sealed. To make it playable, sign a free ownership check, then confirm a second transaction for gas. The contract checks the work against the catalog commitment and stores the text on Sepolia.
 4. **Play.** Open your piece and press Play. After inscription anyone can listen, inspect the metadata and download the standalone HTML player from **View proof**.
 
-The assigned slot is public. The holder’s browser receives the text before the inscription transaction is confirmed. Sealed works still depend on the private catalog service.
+The assigned slot and category are public even while the work is sealed. The holder’s browser receives the text before the inscription transaction is confirmed. Sealed works still depend on the private catalog service.
 
 ## What does verification measure?
 
-30 seconds × 44,100 samples per second = 1,323,000 samples. **Verify silence** checks that every value in the player’s sample buffer is zero. It cannot measure your surroundings or your thoughts.
+30 seconds × 44,100 samples per second = 1,323,000 samples. **Verify silence** checks that every value in the player’s sample buffer is zero. The contract’s sampleAt function simply returns zero by design. Verification reads the actual player buffer. It cannot measure your surroundings or your thoughts.
 
 The collection contains nine [rarity categories](https://proofofsilence.art/explore?tab=rarities). Ten works are Super Rare, nine are Sacred, and one is Absolute Silence. That last one leaves the sentence blank.
 

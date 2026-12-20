@@ -18,7 +18,6 @@ export type Inventory = {
   remaining: number[]
   sale: boolean
   creator: string
-  canSettle: boolean
 }
 export const number = (n: number) => '#' + String(n).padStart(4, '0')
 export const names = [

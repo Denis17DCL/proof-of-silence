@@ -6,7 +6,7 @@ export default defineConfig({
   solidity: {
     version: '0.8.30',
     path: createRequire(import.meta.url).resolve('solc/soljson.js'),
-    settings: { viaIR: true, optimizer: { enabled: true, runs: 200 }, evmVersion: 'shanghai' },
+    settings: { viaIR: true, optimizer: { enabled: true, runs: 200 }, evmVersion: 'cancun' },
   },
-  networks: { default: { type: 'edr-simulated', chainId: 11155111 } },
+  networks: { default: { type: 'edr-simulated', chainId: 31337 } },
 })
