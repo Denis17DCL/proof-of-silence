@@ -52,6 +52,10 @@ const request=(t=time)=>holderProof(c,'latest',{id:1,time:t,signature},lib)
 assert.equal(await request(),undefined)
 await(await buyer.transferFrom(users[1].address,holder.address,1)).wait()
 assert.equal(await request(time-300000),undefined)
+const legacyHost='proof-of-silence.vercel.app'
+assert.equal(await holderProof(c,'latest',{id:1,time,signature},lib,legacyHost),undefined)
+const oldSignature=await holder.signMessage(requestText(c.target,1,time,legacyHost))
+assert.ok(await holderProof(c,'latest',{id:1,time,signature:oldSignature},lib,legacyHost))
 const {body,salt,proof}=await request()
 const args=[1,body,salt,proof]
 await assert.rejects(buyer.inscribe.staticCall(...args))

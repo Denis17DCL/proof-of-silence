@@ -436,7 +436,7 @@ async function inscribe(id,button){
   await check()
   const time=Date.now()
   button.textContent='Confirm ownership in your wallet…'
-  const signature=await signer.signMessage(requestText(target,id,time))
+  const signature=await signer.signMessage(requestText(target,id,time,location.hostname))
   const res=await fetch('/api/editions?address='+encodeURIComponent(target),{
    method:'POST',headers:{'Content-Type':'application/json','x-pos-action':'inscribe'},
    body:JSON.stringify({id,time,signature})

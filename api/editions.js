@@ -40,9 +40,10 @@ export default async function handler(req,res){
  if(req.method==='POST'){
   if(manual){
    res.setHeader('Cache-Control','private, no-store')
-   if(req.headers['x-pos-action']!=='inscribe'||req.headers.origin!=='https://proof-of-silence.vercel.app')return res.status(403).end()
-   const data=await holderProof(c,blockTag,req.body,archive)
-   return data?res.json(data):res.status(403).end()
+   const origin=req.headers.origin
+   if(req.headers['x-pos-action']!=='inscribe'||!['https://proofofsilence.art','https://proof-of-silence.vercel.app'].includes(origin))return res.status(403).json({error:'Unsupported inscription origin or action'})
+   const data=await holderProof(c,blockTag,req.body,archive,new URL(origin).hostname)
+   return data?res.json(data):res.status(403).json({error:'Holder signature or edition unavailable'})
   }
   if(req.headers['x-pos-action']!=='publish')return res.status(400).end()
   return res.json(await publishNext(c,archive,signer(main,keccak256(code)===release.hash),creator,main))
