@@ -1,0 +1,160 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import { useRouter } from 'next/router'
+import Link from 'next/link'
+import { wallet, type Session } from '../lib/wallet'
+import type { Inventory } from '../lib/collection'
+type Task = (notify: (text: string) => void) => Promise<void>
+function useStateModel() {
+  const [session, set] = useState<Session>()
+  const [data, update] = useState<Inventory>()
+  const [failure, fail] = useState(false)
+  const [status, message] = useState('')
+  const [busy, lock] = useState(false)
+  const seq = useRef(0)
+  const refresh = useCallback(async () => {
+    const request = ++seq.current
+    try {
+      const response = await fetch('/api/editions')
+      if (!response.ok) throw Error()
+      const result = await response.json()
+      if (request === seq.current) {
+        update(result)
+        fail(false)
+      }
+    } catch {
+      if (request === seq.current) fail(true)
+    }
+  }, [])
+  const router = useRouter()
+  useEffect(() => {
+    if (!['/mint', '/collection', '/explore'].includes(router.pathname)) return
+    refresh()
+    const timer = setInterval(
+      () => {
+        if (!document.hidden) refresh()
+      },
+      router.query.id ? 6000 : 30000,
+    )
+    return () => clearInterval(timer)
+  }, [refresh, router.pathname, router.query.id])
+  useEffect(() => {
+    const eth = window.ethereum
+    function reset() {
+      set(undefined)
+      message('')
+    }
+    eth?.on?.('accountsChanged', reset)
+    eth?.on?.('chainChanged', reset)
+    eth
+      ?.request({ method: 'eth_accounts' })
+      .then(async (accounts) => {
+        if (
+          Array.isArray(accounts) &&
+          accounts.length &&
+          (await eth.request({ method: 'eth_chainId' })) === '0xaa36a7'
+        )
+          set(await wallet())
+      })
+      .catch(() => {})
+    return () => {
+      eth?.removeListener?.('accountsChanged', reset)
+      eth?.removeListener?.('chainChanged', reset)
+    }
+  }, [])
+  async function run(task: Task) {
+    if (busy) return
+    lock(true)
+    message('')
+    try {
+      await task(message)
+      message('')
+      await refresh()
+    } catch (error) {
+      message(
+        error instanceof Error
+          ? ('shortMessage' in error ? String(error.shortMessage) : error.message).slice(0, 180)
+          : 'Please retry.',
+      )
+    } finally {
+      lock(false)
+    }
+  }
+  return {
+    session,
+    account: session?.signer.address.toLowerCase(),
+    connect: () => run(async () => set(await wallet())),
+    run,
+    status,
+    busy,
+    data,
+    refresh,
+    failure,
+  }
+}
+const Context = createContext<ReturnType<typeof useStateModel> | null>(null)
+export const useSession = () => useContext(Context)!
+export function SessionProvider({ children }: { children: ReactNode }) {
+  const state = useStateModel()
+  const { account, busy, connect, status, failure, refresh } = state
+  const { pathname } = useRouter()
+  const [minutes, set] = useState('—')
+  useEffect(() => {
+    function read() {
+      fetch('/api/minutes')
+        .then(async (r) => {
+          if (r.ok) set(((await r.json()) / 60000).toFixed(2))
+        })
+        .catch(() => {})
+    }
+    read()
+    window.addEventListener('listened', read)
+    return () => window.removeEventListener('listened', read)
+  }, [])
+  return (
+    <Context.Provider value={state}>
+      <header>
+        <Link href="/">
+          <b>Proof of Silence</b>
+        </Link>
+        <div className="links">
+          {['About', 'Explore', 'Mint', 'My Collection'].map((label, i) => {
+            const href = ['/', '/explore', '/mint', '/collection'][i]
+            return (
+              <Link key={href} className={pathname === href ? 'active' : ''} href={href}>
+                {label}
+              </Link>
+            )
+          })}
+        </div>
+        <div className="total">
+          <strong>{minutes}</strong> min<small>Global silence</small>
+        </div>
+        <button className="link" disabled={busy} onClick={connect}>
+          {account ? account.slice(0, 6) + '…' + account.slice(-4) : 'Connect wallet'}
+        </button>
+      </header>
+      {status && (
+        <div className="notice" role="status">
+          {status}
+        </div>
+      )}
+      {failure && ['/mint', '/collection', '/explore'].includes(pathname) && (
+        <div role="alert">
+          Sepolia data unavailable.{' '}
+          <button className="link" onClick={refresh}>
+            Retry
+          </button>
+        </div>
+      )}
+      {children}
+    </Context.Provider>
+  )
+}

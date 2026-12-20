@@ -1,0 +1,179 @@
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/router'
+import Link from 'next/link'
+import { formatEther } from 'ethers'
+import { useSession } from '../components/Session'
+import { EditionCard } from '../components/EditionCard'
+import { names, counts, categoryOrder } from '../lib/collection'
+import { odds } from '../lib/odds'
+import { mint, estimate } from '../lib/wallet'
+const rare = (p: number[]) => p[5] + p[6] + p[7]
+const eth = (v: bigint) => Number(formatEther(v)).toFixed(8) + ' ETH'
+export default function Mint() {
+  const router = useRouter()
+  const { data, busy, connect, session, run, failure } = useSession()
+  const [amount, set] = useState('5')
+  const usd = Number(amount)
+  const valid =
+    usd >= 1 && Number.isSafeInteger(Math.round(usd * 100)) && /^\d+(\.\d{1,2})?$/.test(amount)
+  const [quote, show] = useState<Awaited<ReturnType<typeof estimate>>>()
+  const [error, warn] = useState('')
+  const remaining = data?.remaining ?? counts
+  const chances = odds(remaining, usd)
+  const supply = remaining.reduce((a, b) => a + b, 0)
+  const id = Number(router.query.id)
+  useEffect(() => {
+    show(undefined)
+    warn('')
+    if (!session || !valid || !data?.sale || id || busy) return
+    let active = true
+    const timer = setTimeout(
+      () =>
+        estimate(session, usd)
+          .then((q) => {
+            if (active) show(q)
+          })
+          .catch(() => {
+            if (active) warn('Quote unavailable. Check your Sepolia ETH balance and try again.')
+          }),
+      500,
+    )
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [usd, valid, session, id, data?.sale, busy])
+  if (id) {
+    const item = data?.cards.find((x) => x.id === id)
+    return (
+      <main className="result">
+        {item ? <EditionCard item={item} detail /> : <p>Loading edition…</p>}
+        {!session && (
+          <button className="link" disabled={busy} onClick={connect}>
+            Connect wallet
+          </button>
+        )}
+        <p>
+          <Link href="/mint">Mint again</Link> · <Link href="/collection">My Collection</Link>
+        </p>
+      </main>
+    )
+  }
+  return (
+    <main id="mint">
+      <div>
+        <small>ETHEREUM · SEPOLIA TESTNET</small>
+        <h1>How much is your silence worth?</h1>
+        <p>Pay what you want in test ETH. Minimum $1.</p>
+        <details id="mintGuide">
+          <summary>How it works · Mint → Inscribe → Play</summary>
+          <ol>
+            <li>
+              <strong>Mint a sealed NFT.</strong> Connect your wallet to Sepolia. Confirm your offer
+              plus the Chainlink fee and network gas in test ETH.
+            </li>
+            <li>
+              <strong>Wait for your silence.</strong> Chainlink supplies a random number that
+              determines your piece. You can close this page and return to My Collection.
+            </li>
+            <li>
+              <strong>Inscribe when you’re ready.</strong> Keep your NFT sealed, transfer it, or
+              choose “Inscribe my silence” to unlock playback. Sign a free message to prove
+              ownership, then confirm a second transaction. You pay only gas to record the work
+              permanently on Sepolia.
+            </li>
+            <li>
+              <strong>Press Play.</strong> The player shows the words as your 30 seconds begin.
+              Anyone can now listen in Explore.
+            </li>
+          </ol>
+        </details>
+        <label>
+          ${' '}
+          <input
+            type="number"
+            min="1"
+            step=".01"
+            aria-label="Amount in USD"
+            value={amount}
+            onChange={(e) => set(e.target.value)}
+          />
+        </label>
+        <div id="presets">
+          {[1, 5, 10, 25, 50, 100, 200, 500].map((v) => (
+            <button key={v} aria-pressed={usd === v} onClick={() => set(String(v))}>
+              ${v}
+            </button>
+          ))}
+        </div>
+        <div className="chance">
+          <strong>Higher offers improve your odds</strong>
+          <p>Chance of Super Rare, Sacred or Absolute Silence</p>
+          <h3>
+            {rare(odds(remaining, 1)).toFixed(2)}% at $1 → {rare(chances).toFixed(2)}% at ${usd}
+          </h3>
+          Odds stop increasing at $100. No rarity is guaranteed.
+        </div>
+        {quote && (
+          <details>
+            <summary>{eth(quote.art)} + fees · Cost breakdown</summary>
+            <p>
+              Offer · {eth(quote.art)}
+              <br />
+              Chainlink cap · {eth(quote.fee)}
+              <br />
+              Gas cap · {eth(quote.gas * quote.g)}
+              <br />
+              Maximum · {eth(quote.opts.value + quote.gas * quote.g)}
+            </p>
+            <p>
+              Chainlink ETH/USD · ${(Number(quote.p) / 1e8).toFixed(2)}. Inscription gas is paid
+              separately.
+            </p>
+          </details>
+        )}
+        {error && <p>{error}</p>}
+        <button
+          className="cta"
+          disabled={busy || !valid || !data?.sale || !supply || failure}
+          onClick={() =>
+            session
+              ? run(async (notify) => {
+                  notify('Refreshing quote…')
+                  const id = await mint(session, usd, notify)
+                  await router.push('/mint?id=' + id)
+                })
+              : connect()
+          }
+        >
+          {!supply
+            ? 'Sold out'
+            : !valid
+              ? 'Enter at least $1'
+              : data && !data.sale
+                ? 'Sale closed'
+                : !session
+                  ? 'Connect wallet'
+                  : 'Mint your moment of silence'}
+        </button>
+      </div>
+      <div>
+        <small>MINT ODDS · {data ? supply + ' LEFT' : 'INITIAL SUPPLY'}</small>
+        {categoryOrder
+          .slice()
+          .reverse()
+          .map((k) => (
+            <div key={k}>
+              <div className="row">
+                {names[k]} Silence<strong>{chances[k].toFixed(2)}%</strong>
+              </div>
+              <div className="bar">
+                <div style={{ width: chances[k] + '%' }} />
+              </div>
+            </div>
+          ))}
+        <p>Odds reflect the remaining supply. Pending assignments may change them.</p>
+      </div>
+    </main>
+  )
+}

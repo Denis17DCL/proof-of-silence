@@ -1,1 +1,46 @@
-{"private":true,"type":"module","dependencies":{"@vercel/blob":"^2.9.0","ethers":"^6.17.0"}}
+{
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@vercel/blob": "3.0.0",
+    "ethers": "6.18.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-node-test-runner": "3.1.3",
+    "@openzeppelin/contracts": "5.4.0",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "hardhat": "3.25.0",
+    "prettier": "3.10.3",
+    "prettier-plugin-solidity": "2.5.0",
+    "solc": "0.8.30",
+    "typescript": "5.9.3"
+  },
+  "name": "proof-of-silence",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "hardhat test",
+    "compile": "hardhat compile",
+    "typecheck": "tsc --noEmit",
+    "e2e": "playwright test",
+    "verify": "node scripts/verify-works.js",
+    "deploy": "npm run compile && node scripts/deploy.js",
+    "format": "prettier --write src test scripts contracts e2e *.ts *.mjs package.json tsconfig.json",
+    "check": "npm run typecheck && npm test && npm run build && npm run e2e"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "overrides": {
+    "solc": {
+      "tmp": "0.2.7"
+    }
+  }
+}

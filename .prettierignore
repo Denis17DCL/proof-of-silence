@@ -1,0 +1,5 @@
+src/server/sealed-works.json
+package-lock.json
+artifacts
+cache
+.next

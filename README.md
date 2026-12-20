@@ -1,31 +1,30 @@
 # Proof of Silence
-Current release candidate · [V5 build, verification and launch gates](chain/RELEASE.md). The following sections document earlier studies.
 
-Interactive prototype v0.1.0. Three previews, simulated mint and reveal, collection, rarity guide and public playback. No real payments or blockchain transactions.
+We recorded absolutely nothing. 1,000 times.
 
-Vercel serves public/ and api/proof.js. Use Node 22 and npm ci. Run npx vercel dev with an isolated private Blob store (BLOB_READ_WRITE_TOKEN) and POS_WORKS_KEY in .env.local. Keep both values out of Git. Use separate test data and keys for previews.
+Each track contains 30 seconds of silence. Press Play and a sentence sets the scene. A hand about to clap. A prayer awaiting an answer. A crypto chat after the crash.
 
-Ownership uses a browser cookie. Blob holds edition records, reveal markers and listening time.
+**[Listen to the previews](https://proofofsilence.art)** · [Explore the collection](https://proofofsilence.art/explore) · [Mint on Sepolia](https://proofofsilence.art/mint)
 
-## Deployment
-Vercel tracks main for production at https://proof-of-silence.vercel.app/. Verify the deployed commit and check /api/proof?op=minutes after a push. Production uses a sensitive POS_WORKS_KEY variable. Preview environments need separate test data and storage.
+## Collect a moment
 
-## v0.2.0 · Sepolia studies
-Open /sepolia.html in an injected Ethereum wallet. Use Sepolia test ETH only. Deploying creates a personal ERC-721 and mints #0001. Save the resulting URL to reopen the study from another wallet. The creator may mint two more. Only the current owner can reveal. Use your wallet's NFT transfer feature to send a token, then open the same study URL with the recipient and refresh. No key is sent to this site.
+Proof of Silence currently runs on **Ethereum Sepolia**. Use test ETH only. Listening to previews and inscribed works requires no wallet.
 
-The three scenes are public and sequential. Reveal changes tokenURI and emits MetadataUpdate. The silent player measures elapsed time. The contract defines zero samples and returns inline JSON, SVG and HTML. Marketplace support is unverified. This test contract is unaudited and separate from the simulated collection.
+1. **Mint.** Choose an offer starting at the equivalent of US$1 in test ETH. Your wallet also covers the Chainlink fee and network gas. Higher offers increase the odds of the three rarest categories up to $100. Anything above $100 has the same odds.
+2. **Wait.** Chainlink VRF supplies randomness. The contract assigns a work from the remaining editions in mint order. You can leave and return to [My Collection](https://proofofsilence.art/collection).
+3. **Inscribe.** You can keep the NFT sealed. To make it playable, sign a free ownership check, then confirm a second transaction for gas. The contract checks the work against the catalog commitment and stores the text on Sepolia.
+4. **Play.** Open your piece and press Play. After inscription anyone can listen, inspect the metadata and download the standalone HTML player from **View proof**.
 
-From chain/ on Linux with Node 22+, run npm ci, npm run build and npm test. The build compiles Silence.sol and bundles the wallet into public/study.js. Commit that generated file after changes. The test uses an ephemeral local Anvil instance with Sepolia chain ID.
+The assigned slot is public. The holder’s browser receives the text before the inscription transaction is confirmed. Sealed works still depend on the private catalog service.
 
-## Direct funding study
-Open /direct.html with an injected standard Sepolia EOA. Deploy a separate contract once. The creator can then request one NFT at a time until 100 are minted. Click Get quote, then Mint. A legacy gas price is quoted for 60 seconds. If the wallet changes it, re-quote. The offer sets odds using the Sepolia ETH/USD feed and is returned in the same transaction. The native Chainlink wrapper receives its execution-time quote. The buyer pays that fee and transaction gas. Do not use a wallet that rejects native refunds or ERC721 transfers.
+## What does verification measure?
 
-A single pending request blocks further mints until fulfillment. No rerolls. Public category samples repeat across editions. The authenticated callback assigns a unique slot and emits MetadataUpdate. Reveal displays the result locally. This is an unaudited experiment without production payments, private catalog or recovery from failed callbacks.
+30 seconds × 44,100 samples per second = 1,323,000 samples. **Verify silence** checks that every value in the player’s sample buffer is zero. It cannot measure your surroundings or your thoughts.
 
-From chain/ run node build-direct.js. To test locally, start Anvil on port 18559 with a Sepolia fork, then node fork-direct.js. The test uses local-only state changes to model a plain EOA and simulate delivery from the wrapper after exercising the actual forked request path.
+The collection contains nine [rarity categories](https://proofofsilence.art/explore?tab=rarities). Ten works are Super Rare, nine are Sacred, and one is Absolute Silence. That last one leaves the sentence blank.
 
-## Encrypted backup and recovery
+## For developers
 
-Keep a private offline copy of sealed-works.json and the corresponding 32-byte hex key in a separate password manager. Only production should receive POS_WORKS_KEY. Vercel Sensitive values cannot be read back from the dashboard. A server with key access can read the whole archive. Retire old deployments with legacy secrets after checking rollback needs.
+See [Development and Sepolia deployment](DEVELOPMENT.md) for setup, tests, configuration and contract release instructions.
 
-With Node 22.12+ and dependencies installed, run `node chain/test-vault.js /secure/key.private` from the repository root to verify all records and both Merkle roots. The encrypted source is the original ordered gzip/base64 input. Recover it offline with `node chain/restore-works.js /secure/key.private /secure/original.private`. To rotate, use a private checkout and run `node chain/seal-works.js /secure/original.private /secure/new-key.private`, verify, then deploy the matching archive and new key together. Never commit a key or recovered file.
+This is a testnet edition. The contract has not undergone an independent security audit.
