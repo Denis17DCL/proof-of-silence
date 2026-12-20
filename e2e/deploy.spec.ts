@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
-import release from '../releases/sepolia.json'
-import deployed from '../releases/deployed-sepolia.json'
+import release from '../releases/sepolia.json' with { type: 'json' }
+import deployed from '../releases/deployed-sepolia.json' with { type: 'json' }
 test('deployment page does not offer a transaction to other wallets', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'ethereum', {
