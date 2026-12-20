@@ -84,7 +84,7 @@ async function initialize(prompt){
    el('#sortRank').options[0].textContent='Inscribed first'
    el('#gallery p').textContent='Sealed works can be transferred. Anyone can listen after inscription.'
    el('#odds p').textContent='Odds reflect remaining supply. Inscription is optional and paid separately.'
-   el('#rate').parentNode.innerHTML='Your offer goes to the treasury. The assigned category can be inferred from public data. <span id="rate"></span>'
+   el('#rate').parentNode.innerHTML='Mint fees include Chainlink and network gas. Inscription requires a separate gas payment. <span id="rate"></span>'
    el('article p:nth-of-type(3)').textContent='Keep it sealed, transfer it, or inscribe its words and traits on Ethereum. Once inscribed, anyone can listen.'
   }else if(escrow){
    const note=document.createElement('p')
@@ -499,7 +499,7 @@ const ready=(async()=>{
  if(!main&&target.toLowerCase()===sepoliaV6.toLowerCase()){
   el('#mintGuide').hidden=false
   el('#odds p').textContent='Odds reflect remaining supply. Inscription is optional and paid separately.'
-  el('#rate').parentNode.innerHTML='Test ETH only. Mint a sealed NFT now. Listening requires a second transaction for gas only. <span id="rate"></span>'
+  el('#rate').parentNode.innerHTML='Mint fees include Chainlink and network gas. Inscription requires a separate gas payment. <span id="rate"></span>'
  }
  el('footer').lastChild.textContent='SEPOLIA'
  if(main){
