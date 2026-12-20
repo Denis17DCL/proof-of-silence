@@ -21,6 +21,10 @@ test('VRF resolves independently, once per request, within its callback budget',
     assert.equal(await c.assigned(1), 0n)
   }
   assert.ok((await c.assigned(4)) > 950n)
+  const [row] = await c.page(4, 5)
+  assert.equal(row >> 176n, 150n)
+  assert.equal((row >> 160n) & 65535n, await c.assigned(4))
+  assert.equal(await c.boost(4), await c.bonus(parseEther('1.5')))
   assert.notEqual(await c.assigned(2), await c.assigned(3))
   assert.ok(max < 200000n)
   console.log('Peak isolated callback with cold slots, including call overhead: ' + max)
@@ -125,14 +129,15 @@ test('empty body rejected, Absolute Silence can be inscribed with an empty descr
 })
 
 test('all 1,000 slots are unique and the next mint is rejected', { timeout: 120000 }, async (t) => {
-  const { c, oracle, deploy, buyer } = await fixture(t)
+  const { c, oracle, deploy, buyer, p } = await fixture(t)
   const batch = await deploy('RejectingReceiver')
   await (await c.setSale(true)).wait()
   const slots = new Set()
+  const gasLimit = (await p.getBlock('latest')).gasLimit > 100000000n ? 60000000 : 12000000
   for (let i = 0; i < 40; i++) {
     const receipt = await (
       await batch.batch(c.target, oracle.target, 25, {
-        gasLimit: 12000000,
+        gasLimit,
         value: 25n * (10n ** 18n + 1000n),
       })
     ).wait()

@@ -62,7 +62,22 @@ contract ProofOfSilence is ERC721, ERC2981, Ownable2Step, ReentrancyGuardTransie
     event Inscribed(uint indexed id);
     // A retired wrapper can only fulfill requests that it originally accepted.
     mapping(address => mapping(uint => uint)) public requests;
-    mapping(uint => uint) public offers;
+    // One nonzero slot per mint, so the VRF callback only updates existing token state.
+    struct Edition {
+        uint80 cents;
+        uint32 boost;
+        uint16 slot;
+    }
+    mapping(uint => Edition) private editions;
+    function offers(uint id) public view returns (uint) {
+        return editions[id].cents;
+    }
+    function assigned(uint id) public view returns (uint) {
+        return editions[id].slot;
+    }
+    function boost(uint id) public view returns (uint) {
+        return editions[id].boost;
+    }
     mapping(uint => string) private bodies;
     function inventory() external view returns (uint16[9] memory) {
         return remaining;
@@ -75,13 +90,12 @@ contract ProofOfSilence is ERC721, ERC2981, Ownable2Step, ReentrancyGuardTransie
             rows[j - start] =
                 (published(j) ? uint(1) << 255 : 0) |
                 uint(uint160(ownerOf(j))) |
-                (assigned[j] << 160) |
-                (offers[j] << 176);
+                (assigned(j) << 160) |
+                (offers(j) << 176);
     }
     uint16[9] private remaining = Distribution.sizes();
     mapping(uint => uint16) private swaps;
-    mapping(uint => uint) public boost;
-    mapping(uint => uint) public assigned;
+
     event MetadataUpdate(uint256 _tokenId);
     event Requested(uint indexed id, uint indexed requestId, uint art, uint fee);
     event Assigned(uint indexed id, uint slot);
@@ -204,9 +218,8 @@ contract ProofOfSilence is ERC721, ERC2981, Ownable2Step, ReentrancyGuardTransie
         uint fee = oracle.calculateRequestPriceNative(CALLBACK_GAS_LIMIT, 1);
         if (usd < 1e18 || msg.value < art || msg.value - art < fee) revert RefreshQuote();
         uint id = ++supply;
-        boost[id] = bonus(usd);
+        editions[id] = Edition(uint80(usd / 1e16), uint32(bonus(usd)), 0);
         bytes memory extra = abi.encodeWithSelector(bytes4(keccak256('VRF ExtraArgsV1')), true);
-        offers[id] = usd / 1e16;
         uint pending = oracle.requestRandomWordsInNative{value: fee}(
             CALLBACK_GAS_LIMIT,
             block.chainid == 1 ? 12 : 3,
@@ -234,7 +247,7 @@ contract ProofOfSilence is ERC721, ERC2981, Ownable2Step, ReentrancyGuardTransie
         assign(id, words[0]);
     }
     function assign(uint id, uint word) private {
-        uint b = boost[id];
+        uint b = boost(id);
 
         uint16[9] memory sizes = Distribution.sizes();
         uint[9] memory weights;
@@ -266,7 +279,7 @@ contract ProofOfSilence is ERC721, ERC2981, Ownable2Step, ReentrancyGuardTransie
             uint16 last = start + (--remaining[i]);
             uint16 slot = swaps[pos] == 0 ? pos : swaps[pos];
             if (pos != last) swaps[pos] = swaps[last] == 0 ? last : swaps[last];
-            assigned[id] = slot;
+            editions[id].slot = slot;
             emit MetadataUpdate(id);
             emit Assigned(id, slot);
             return;
@@ -295,7 +308,7 @@ contract ProofOfSilence is ERC721, ERC2981, Ownable2Step, ReentrancyGuardTransie
         bytes32 salt,
         bytes32[10] calldata proof
     ) external nonReentrant {
-        uint s = assigned[id];
+        uint s = assigned(id);
         if (msg.sender != ownerOf(id)) revert NotHolder();
         if (s == 0) revert NotAssigned();
         if (published(id)) revert AlreadyInscribed();
@@ -328,6 +341,6 @@ contract ProofOfSilence is ERC721, ERC2981, Ownable2Step, ReentrancyGuardTransie
     }
     function tokenURI(uint id) public view override returns (string memory) {
         _requireOwned(id);
-        return Artwork.render(id, bodies[id], assigned[id]);
+        return Artwork.render(id, bodies[id], assigned(id));
     }
 }

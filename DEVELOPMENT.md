@@ -35,6 +35,8 @@ npx playwright install chromium
 npm run check
 ```
 
+Run `npx hardhat test --network amsterdam` for the additional experimental gas schedule. The callback budget test includes cold storage access, while the batch sell-out test checks all 1,000 assignments.
+
 The check runs TypeScript, Hardhat tests, a production build and Playwright against the built site. Tests use local fixtures without a wallet key or live transaction. Set CHROMIUM_PATH for a system Chromium. Run `npm run format` before committing.
 
 With POS_WORKS_KEY in the shell, run `npm run verify` to validate every work, the inventory, tie-aware ranks and all Merkle proofs. Node CLI scripts read exported environment variables. Next's .env.local loading applies only to the site.

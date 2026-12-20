@@ -8,5 +8,13 @@ export default defineConfig({
     path: createRequire(import.meta.url).resolve('solc/soljson.js'),
     settings: { viaIR: true, optimizer: { enabled: true, runs: 200 }, evmVersion: 'cancun' },
   },
-  networks: { default: { type: 'edr-simulated', chainId: 31337 } },
+  networks: {
+    amsterdam: {
+      type: 'edr-simulated',
+      chainId: 31337,
+      hardfork: 'amsterdam',
+      blockGasLimit: 200000000,
+    },
+    default: { type: 'edr-simulated', chainId: 31337 },
+  },
 })
