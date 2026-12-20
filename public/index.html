@@ -26,6 +26,7 @@ p{font:14px/1.55 Arial;color:#a3b0ad}label{display:flex;align-items:center;font:
 #result{grid-column:1/-1;text-align:center}#result a{margin:10px}#items{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:14px;margin:28px auto}.piece{padding:24px;border:1px solid #263431;border-radius:16px;background:#0d1212;font:23px Georgia}.piece:hover{border-color:var(--mint)}.piece img,#result img{width:160px;display:block;margin:auto}.piece small{display:block;margin:12px 0}
 @media(max-width:740px){header{flex-wrap:wrap;padding:16px}.links{order:3;width:100%;justify-content:center}#mint{grid-template-columns:1fr;max-width:460px}select{position:static}footer{gap:10px;flex-direction:column}#presets button{flex:1;padding:10px}b{font-size:17px}}
 .traits{max-width:420px;margin:14px auto;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.traits span{border:1px solid #293632;border-radius:16px;padding:7px 12px;color:#b1bcb8;font:12px Arial}#result button{margin:10px auto}.piece img{width:130px}#notice{color:#ffc09b;text-align:center} 
+.playerQuote{display:none}.sample .playerQuote{display:block;text-align:center;color:#acbbb7;font:italic 18px/1.4 Georgia,serif;margin:18px 0}.playerQuote span{color:var(--mint)}
 #listen.sample{display:grid;grid-template-columns:1fr 1fr;align-items:center;width:min(90%,1040px);gap:5vw;padding:30px 0}
 article{text-align:left}article small{color:var(--mint)}article h2{font:normal clamp(36px,4.6vw,62px)/1 Georgia;letter-spacing:-2px;margin:20px 0 30px}
 article p{font:16px/1.6 Arial;color:#b5c2bf}article p:first-of-type{font:23px/1.35 Georgia;color:#eee}
@@ -144,7 +145,7 @@ a.proofLink{display:block;color:var(--mint);font:14px Arial;padding:12px 0;margi
 <small id="chainMark">100% ON-CHAIN</small>
 <h2>Proof of Silence</h2>
 <p>We recorded absolutely nothing.<br>1,000 times.</p>
-<p>Each piece lasts 30 seconds. A few words give your imagination something to do.</p>
+<p>Each track contains 30 seconds of pure silence. A few words give your imagination something to do.</p>
 <p>Inscribe your piece to store its words, artwork and player on Ethereum Sepolia.</p>
 <p>Some call it conceptual art. Others call it nothing. Both are correct.</p>
 <p class="artline">Listen. Feel the difference.</p>
@@ -152,6 +153,7 @@ a.proofLink{display:block;color:var(--mint);font:14px Arial;padding:12px 0;margi
 <p><a href="/?contract=0x92dF721D5064C5D951bb424015e6f83851894756#mint" style="color:var(--mint)">Sepolia testnet ↗</a> · <a href="https://sepolia.etherscan.io/address/0x92dF721D5064C5D951bb424015e6f83851894756" target="_blank" rel="noopener">Contract ↗</a></p></article><div class="deck"><select aria-label="Select NFT"></select><canvas width="800" height="800"></canvas><div id="num"></div><section aria-live="polite"></section>
 <aside><time>00:00</time><i><em></em></i>00:30</aside>
 <nav><button aria-label="Previous NFT">⏮</button><button id="play" aria-label="Play">▶</button><button aria-label="Next NFT">⏭</button></nav>
+<div class="playerQuote">The silence is identical.<br><span>The experience is not.</span></div>
 <div id="traits"></div></div>
 <div id="homeMore">
 <div class="chapter">
