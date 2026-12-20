@@ -460,9 +460,26 @@ article p:first-of-type {
   margin: 18px auto 0;
 }
 .seal {
-  font: 62px Georgia;
-  color: #59756e;
-  margin: 20px auto;
+  display: grid;
+  place-items: center;
+  width: 115px;
+  height: 115px;
+  margin: 24px auto;
+  border-radius: 50%;
+  border: 1px dashed #34403e;
+  color: #667673;
+}
+.sealed {
+  border: 1px solid #6b978a;
+  color: var(--mint);
+  box-shadow:
+    0 0 0 6px #abf6db08,
+    inset 0 0 30px #abf6db12;
+}
+.piece .sealed-label {
+  color: var(--mint);
+  text-transform: uppercase;
+  letter-spacing: 3px;
 }
 .traits,
 .chance,

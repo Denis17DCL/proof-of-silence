@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useState } from 'react'
 import { useSession } from '../components/Session'
-import { EditionCard } from '../components/EditionCard'
+import { EditionCard, Seal } from '../components/EditionCard'
 import { Rarities } from '../components/Rarities'
 import { categoryOrder, definitions, names, themeGuide, number } from '../lib/collection'
 const tabs = ['Collection', 'Rarities', 'Themes', 'Traits', 'Stats']
@@ -128,7 +128,7 @@ export default function Explore() {
                   ) : (
                     <div key={id} className="piece">
                       <small>{number(id)}</small>
-                      <div className="seal">◇</div>
+                      <Seal />
                       <small>Unminted</small>
                     </div>
                   ),

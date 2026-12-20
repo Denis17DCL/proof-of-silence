@@ -5,6 +5,24 @@ import { type Edition, number } from '../lib/collection'
 import { inscribe } from '../lib/wallet'
 import { Player } from './Player'
 import { useSession } from './Session'
+export function Seal({ minted = false }: { minted?: boolean }) {
+  return (
+    <div className={minted ? 'seal sealed' : 'seal'} aria-hidden="true">
+      <svg
+        width="20"
+        height="24"
+        viewBox="0 0 20 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      >
+        <rect x="2" y="10" width="16" height="12" rx="2.5" />
+        <path d="M5 10V7a5 5 0 0 1 10 0v3M10 15v3" />
+      </svg>
+    </div>
+  )
+}
 function Waiting({ id }: { id: number }) {
   const [left, setLeft] = useState<number | null>(null)
   useEffect(() => {
@@ -44,8 +62,8 @@ export function EditionCard({ item, detail = false }: { item: Edition; detail?: 
   return (
     <div className="piece">
       <small>
-        {number(item.id)} · {mine ? 'Owned' : item.owner.slice(0, 8)} ·{' '}
-        {item.published ? 'Inscribed' : 'Sealed'}
+        {number(item.id)} · {mine ? 'Owned' : item.owner.slice(0, 8)}
+        {item.published ? ' · Inscribed' : detail && mine ? ' · Sealed' : null}
       </small>
       {item.published && item.k != null ? (
         <>
@@ -84,6 +102,7 @@ export function EditionCard({ item, detail = false }: { item: Edition; detail?: 
       ) : detail && mine && session ? (
         item.assigned ? (
           <>
+            <Seal minted />
             <h3>Ready to inscribe</h3>
             <p>Sign a free ownership check, then confirm the gas to store the work on Sepolia.</p>
             <button
@@ -99,7 +118,8 @@ export function EditionCard({ item, detail = false }: { item: Edition; detail?: 
         )
       ) : (
         <>
-          <div className="seal">◇</div>
+          <Seal minted />
+          <small className="sealed-label">Sealed</small>
           {mine && (
             <Link className="link" href={'/mint?id=' + item.id}>
               {item.assigned ? 'Inscribe →' : 'Waiting for Chainlink →'}
