@@ -79,11 +79,12 @@ async function initialize(prompt){
   el('article p:last-child').innerHTML='<a style="color:var(--mint)" target="_blank" rel="noopener" href="'+el('#mode').href+'">Contract ↗</a>'
   el('#rate').parentNode.innerHTML=(main?'Real ETH. ':'Test ETH only. ')+'Your offer goes to the treasury. Chainlink, publication and gas are extra. Reveal needs no signature. Return to My Collection to resume publication. <span id="rate"></span>'
   if(manual){
+   el('#mintGuide').hidden=false
    el('#status').options[3].textContent='Inscribed'
    el('#sortRank').options[0].textContent='Inscribed first'
    el('#gallery p').textContent='Sealed works can be transferred. Anyone can listen after inscription.'
    el('#odds p').textContent='Odds reflect remaining supply. Inscription is optional and paid separately.'
-   el('#rate').parentNode.innerHTML='Test ETH only. Your offer goes to the treasury. Mint includes Chainlink and network fees. Inscription is optional and costs gas separately. The assigned category can be inferred from public data. <span id="rate"></span>'
+   el('#rate').parentNode.innerHTML='Your offer goes to the treasury. The assigned category can be inferred from public data. <span id="rate"></span>'
    el('article p:nth-of-type(3)').textContent='Keep it sealed, transfer it, or inscribe its words and traits on Ethereum. Once inscribed, anyone can listen.'
   }else if(escrow){
    const note=document.createElement('p')
@@ -491,6 +492,11 @@ const ready=(async()=>{
  el('#collection small').textContent='SEPOLIA · WALLET'
  el('#personal').nextElementSibling.querySelector('[value="rank"]').disabled=legacyMode
  el('#rate').parentNode.innerHTML='Test ETH only. '+(legacyMode?'Creator-only study.':'Connect to see the fees and inscription terms for this contract.')+' Odds are estimates until pending requests settle. <span id="rate"></span>'
+ if(!main&&target.toLowerCase()===sepoliaV6.toLowerCase()){
+  el('#mintGuide').hidden=false
+  el('#odds p').textContent='Odds reflect remaining supply. Inscription is optional and paid separately.'
+  el('#rate').parentNode.innerHTML='Test ETH only. Mint a sealed NFT now. Listening requires a second transaction for gas only. <span id="rate"></span>'
+ }
  el('footer').lastChild.textContent='SEPOLIA'
  if(main){
   el('#form small').textContent='ETHEREUM MAINNET · REAL ETH'

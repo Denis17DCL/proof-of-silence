@@ -97,13 +97,19 @@ header b{font-size:17px}
 .feeLines span:last-child{color:#eee}
 .feeNote{font-size:12px;line-height:1.6;margin:10px 0 15px}
 @media(max-width:440px){#fees summary{gap:6px}.feeLines>div{font-size:11px;grid-template-columns:1fr auto 4.5em}}
+#mintGuide{margin:16px 0 24px;text-align:left;font:14px/1.5 Arial,sans-serif;color:#c3c9c6}
+#mintGuide summary{font:13px/1.5 monospace;color:var(--mint)}
+#mintGuide ol{padding-left:1.5em;margin:12px 0}
+#mintGuide li{margin:9px 0;padding-left:4px}
+#mintGuide li::marker{color:var(--mint);font-family:monospace}
+#mintGuide strong{color:#f2f4ed}
 </style>
 <header><a href="#about"><b>Proof of Silence</b></a><div class="links"><a href="#about">About</a><a href="#explore">Explore</a><a href="#mint">Mint</a><a href="#collection">My Collection</a></div><div class="total"><strong id="minutes">—</strong> min <small>GLOBAL SILENCE</small></div><div class="account"><button id="wallet" title="Connect or refresh wallet">Connect wallet</button><div><a id="mode" href="/?sepolia#mint">Demo</a><a id="demoLink" href="/?demo#about" hidden>Demo</a></div></div></header><div id="chainBar"><button id="deployFull" hidden>Deploy 1,000 · Sepolia</button><span id="operator"></span><span id="chainStatus" role="status"></span></div>
 <main id="listen" hidden><article hidden>
 <small>ABOUT THE PROJECT</small>
 <h2>Proof of Silence</h2>
 <p>We recorded absolutely nothing.<br>1,000 times.</p>
-<p>Each piece lasts 30 seconds. A few words give your imagination something to do. Absolute Silence leaves even that to you.</p>
+<p>Each piece lasts 30 seconds. A few words give your imagination something to do.</p>
 <p>As each work is published, the Ethereum Sepolia blockchain stores its description and the code for its silent player.</p>
 <details id="proof"><summary>Mathematically verifiable silence</summary><p>30 seconds × 44,100 samples per second. Every sample in this player should be zero. Your thoughts are harder to measure.</p><button id="verify">Verify silence</button><output id="verified" aria-live="polite"></output></details>
 
@@ -130,6 +136,15 @@ header b{font-size:17px}
 <small>ETHEREUM　 /　 DEMO MINT</small>
 <h1>How much is your silence worth?</h1>
 <p>Pay what you want in ETH. Minimum $1. </p>
+<details id="mintGuide" hidden>
+<summary>How it works · Mint → Inscribe → Play</summary>
+<ol>
+<li><strong>Mint a sealed NFT.</strong> Connect your wallet to Sepolia. Confirm your offer plus the Chainlink fee and network gas in test ETH.</li>
+<li><strong>Wait for your silence.</strong> Chainlink supplies a random number that determines your piece. You can close this page and return to My Collection.</li>
+<li><strong>Inscribe when you’re ready.</strong> Keep your NFT sealed, transfer it, or choose “Inscribe my silence” to unlock playback. Sign a free message to prove ownership, then confirm a second transaction. You pay only gas to record the work permanently on Sepolia.</li>
+<li><strong>Press Play.</strong> The player shows the words as your 30 seconds begin. Anyone can now listen in Explore.</li>
+</ol>
+</details>
 <label>$ <input id="price" type="number" aria-label="Amount in USD" min="1" step=".01" value="1"><strong id="eth"></strong></label>
 <div id="presets"></div>
 <div id="chance"><strong>Higher offers improve your odds</strong><p>Chance of minting Super Rare, Sacred or Absolute Silence</p><div aria-live="polite"><span id="base"></span><strong id="combined"></strong></div><p>Odds stop increasing at $100. No rarity is guaranteed.</p></div>
@@ -231,4 +246,4 @@ ctx.lineTo(400+r*Math.cos(a),400+r*Math.sin(a))}
 ctx.strokeStyle='rgba(165,248,220,'+(.18+.42*Math.sin(j*.05)**2)+')';ctx.stroke()}
 ctx.fillStyle='#abf6db';ctx.beginPath();ctx.arc(400,400,6,0,7);ctx.fill()}
 let sent=0;elapsed=0;draw();setInterval(()=>{if(playing)draw()},50)
-</script><script src="full.js?v=a1dc563f9ade"></script><script src="app.js?v=99183d551adb"></script></html>
+</script><script src="full.js?v=338db9cfab4c"></script><script src="app.js?v=99183d551adb"></script></html>
