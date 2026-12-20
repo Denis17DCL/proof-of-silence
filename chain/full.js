@@ -454,7 +454,7 @@ function controls(container,x){
   const b=document.createElement('button'),note=document.createElement('p')
   b.className='cta'
   b.textContent='Inscribe my silence'
-  note.textContent='First sign a free ownership check. The text reaches your browser before you confirm the transaction. You pay network gas only. Once inscribed, anyone can listen.'
+  note.textContent='Confirm ownership with a free signature, then inscribe your silence on Ethereum. You only pay network gas.'
   b.onclick=()=>action(()=>inscribe(Number(x.key),b))
   container.querySelector('a').before(b,note)
   return
