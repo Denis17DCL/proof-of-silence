@@ -50,3 +50,44 @@ test('same release pipeline estimates, deploys and verifies on an isolated netwo
   assert.equal((await p.getTransactionReceipt(tx)).contractAddress, address)
   await assert.rejects(verifyDeployment(p, local, params, address, '0x00'), /bytecode/)
 })
+
+test(
+  'exact Sepolia creation data through inscription with the private catalog',
+  {
+    skip: !process.env.POS_WORKS_KEY,
+  },
+  async (t) => {
+    const { archive } = await import('../src/server/vault.js')
+    const { dynamicQuote } = await import('../src/lib/fees.js')
+    const { holderProof } = await import('../src/server/holder.js')
+    const { requestText } = await import('../src/lib/message.js')
+    const { metadata } = await import('./fixture.js')
+    const lib = archive()
+    assert.equal(lib.root, release.root)
+    const { p, users, oracle, c } = await fixture(t, lib)
+    const local = { ...networks.sepolia, id: 31337 }
+    const mock = await p.getCode(oracle.target)
+    for (const address of [local.feed, local.vrf]) {
+      await p.send('hardhat_setCode', [address, mock])
+      await (await oracle.attach(address).setDecimals(8)).wait()
+    }
+    const params = { ...release, creator: users[0].address, chainId: local.id }
+    const plan = await preflight(p, local, params)
+    assert.equal(plan.runtime, release.runtime)
+    const address = await broadcast(users[0], local, params, plan, () => {})
+    const nft = c.attach(address)
+    await (await nft.setSale(true)).wait()
+    const buyer = nft.connect(users[1])
+    const q = await dynamicQuote(p, buyer, 100)
+    await (await buyer.mint(q.art, q.opts)).wait()
+    assert.equal(metadata(await nft.tokenURI(1)).description, 'Sealed')
+    await (await oracle.attach(local.vrf).fulfill(address, 1, 1234)).wait()
+    const time = Date.now()
+    const signature = await users[1].signMessage(requestText(address, 1, time))
+    const { body, salt, proof } = await holderProof(nft, 'latest', { id: 1, time, signature }, lib)
+    await (await buyer.inscribe(1, body, salt, proof)).wait()
+    const data = metadata(await nft.tokenURI(1))
+    assert.ok(data.description === JSON.parse('{' + body + '}').description)
+    assert.ok(data.animation_url.startsWith('data:text/html;base64,'))
+  },
+)

@@ -11,7 +11,9 @@ Open http://localhost:3000. The home previews work without credentials. For live
 
 | Setting | Purpose |
 | --- | --- |
-| NEXT_PUBLIC_CONTRACT_ADDRESS | The Sepolia collection. Build again when switching releases. |
+| NEXT_PUBLIC_NETWORK | sepolia (default) or mainnet. Rebuild after changing networks. |
+| NEXT_PUBLIC_CONTRACT_ADDRESS | Verified collection on that network. Rebuild when switching releases. |
+| MAINNET_RPC_URL | Server RPC endpoint for Ethereum mainnet. |
 | SEPOLIA_RPC_URL | Server RPC endpoint. Defaults to a public Sepolia endpoint. |
 | POS_WORKS_KEY | Private catalog key. Required for inventory, inscription, review and release verification. |
 | BLOB_READ_WRITE_TOKEN | Private Vercel Blob store for the shared listening counter. Optional for playback. |
@@ -26,7 +28,7 @@ Never use the public prefix for keys or RPC credentials. Keep the private catalo
 - `src/server` contains RPC setup, signature validation and encrypted works. Keep it out of client imports.
 - `contracts` contains ProofOfSilence and the test oracle.
 - `test` contains Hardhat and domain tests. `e2e` contains Playwright browser tests.
-- `scripts` contains offline catalog verification and testnet deployment.
+- `scripts` contains offline catalog verification and deployment to Sepolia or Ethereum mainnet.
 
 ## Checks
 
@@ -39,7 +41,7 @@ Run `npx hardhat test --network amsterdam` for the additional experimental gas s
 
 The check runs TypeScript, Hardhat tests, a production build and Playwright against the built site. Tests use local fixtures without a wallet key or live transaction. Set CHROMIUM_PATH for a system Chromium. Run `npm run format` before committing.
 
-With POS_WORKS_KEY in the shell, run `npm run verify` to validate every work, the inventory, tie-aware ranks and all Merkle proofs. Node CLI scripts read exported environment variables. Next's .env.local loading applies only to the site.
+With POS_WORKS_KEY in the shell, run `npm run verify` to validate every work, the inventory, tie-aware ranks and all Merkle proofs. With the same key, Hardhat also rehearses the exact Sepolia creation data, a $100 mint, holder signature, inscription and player retrieval against local simulated Chainlink contracts. Without the key that test is skipped. Node CLI scripts read exported environment variables. Next's .env.local loading applies only to the site.
 
 ## Deploy and verify
 
