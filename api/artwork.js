@@ -6,7 +6,14 @@ const nft=new Contract(address,['function tokenURI(uint) view returns(string)'],
 const topic=id('MetadataUpdate(uint256)')
 const assigned=id('Assigned(uint256,uint256)')
 
+// Confirmed V6 inscriptions predating the public viewer. Some RPC nodes
+// no longer return these historical receipts.
+const confirmed={
+ 1:'0x930dc6b943994afefa51e14bd3b5b1560bfaa643e2930ca43eebf2b3eb7e2277',
+ 2:'0xf89fef41c8c8fa65f7d439f725a3d135f3e69c20bf902fbc503934495014ab78'
+}
 async function inscription(token){
+ if(confirmed[token])return confirmed[token]
  // Both assignment and inscription emit MetadataUpdate. Check the receipt
  // before linking to a transaction discovered through the public index.
  const data=toBeHex(token,32)

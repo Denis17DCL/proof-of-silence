@@ -19,7 +19,7 @@ dt{color:#a4b5af}dd{margin:0;text-align:right}dl{display:grid;grid-template-colu
 <p id="state">Reading tokenURI from Ethereum…</p>
 <main hidden>
 <iframe sandbox="allow-scripts" title="On-chain player"></iframe>
-<nav><button disabled>Verify silence</button><a id="save">Download artwork ↓</a><a id="tx" hidden>View inscription ↗</a></nav>
+<nav><button disabled>Verify silence</button><a id="save">Download artwork ↓</a><a id="tx" href="https://sepolia.etherscan.io/address/0x92dF721D5064C5D951bb424015e6f83851894756#events">Contract events ↗</a></nav>
 <output aria-live="polite"></output>
 <details><summary>On-chain metadata</summary><p id="description"></p><dl></dl><a id="json">View raw JSON ↗</a></details>
 <footer><a href="https://sepolia.etherscan.io/address/0x92dF721D5064C5D951bb424015e6f83851894756">View contract ↗</a>
@@ -60,7 +60,7 @@ try{
  fetch(url+'&tx=1').then(r=>r.json()).then(({hash})=>{
   if(!/^0x[0-9a-f]{64}$/i.test(hash))return
   $('#tx').href='https://sepolia.etherscan.io/tx/'+hash
-  $('#tx').hidden=false
+  $('#tx').textContent='View inscription ↗'
  }).catch(()=>{})
 }catch(e){$('#state').textContent=e.message}
 </script></html>
