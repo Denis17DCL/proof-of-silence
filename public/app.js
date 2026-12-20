@@ -168,6 +168,7 @@ function showResult(x){
  panel.innerHTML='<small>'+(pos.preview?'V7 PREVIEW':pos.main?'ETHEREUM':'SEPOLIA')+' · #'+Number(x.key)+'</small><h1>Please remain silent…</h1><p>Keep this page open or return to My Collection.</p><a href="#collection">My Collection</a>'
  if(!x.slot&&(!pos.v7||x.pending)){
   panel.querySelector('h1').insertAdjacentHTML('afterend','<time id="waitClock" role="timer"></time><small id="waitLabel"></small>')
+  if(!pos.preview)panel.querySelector('p').textContent='Chainlink is choosing your nothing…'
   $('#waitClock').dataset.start=waitStart(x.key)
   tickWait()
  }

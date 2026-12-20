@@ -183,6 +183,20 @@ async function sync(){
  cards=data.cards
  const tools=el('#operator')
  tools.replaceChildren()
+ if(address===owner&&cards.some(x=>!x.slot)){
+  const next=await c.processed()+1n
+  if(await c.ready(next)){
+   const b=document.createElement('button')
+   b.textContent='Owner · Process ready assignments (gas required)'
+   b.onclick=()=>action(async()=>{
+    await check()
+    if(!await c.ready(next))return window.refreshChain()
+    await(await c.settle()).wait()
+    await window.refreshChain()
+   })
+   tools.append(b)
+  }
+ }
  if(escrow){
   const credit=await c.refundCredit(address)
   if(credit>0n){
@@ -459,17 +473,7 @@ function controls(container,x){
   container.querySelector('a').before(b,note)
   return
  }
- if(!c||legacyMode||x.published||x.slot||address!==owner)return
- const b=document.createElement('button')
- b.className='cta';container.append(b)
- if(!x.slot){
- b.textContent='Settle ready queue'
- b.onclick=()=>action(async()=>{
- const next=await c.processed()+1n
- if(!await c.ready(next))throw Error('Waiting for Chainlink. No transaction needed.')
- await check();await(await c.settle()).wait();await window.refreshChain()
- })
- }
+
 }
 const ready=(async()=>{
  if(!on)return
