@@ -15,6 +15,10 @@ async function post(payload: object) {
   return r.json()
 }
 export default function Review() {
+  const { account } = useSession()
+  return <Catalog key={account} />
+}
+function Catalog() {
   const { session, connect, run, busy } = useSession()
   const [rows, set] = useState<Work[]>([])
   const [notes, save] = useState<Record<number, string>>({})

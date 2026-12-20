@@ -607,3 +607,47 @@ nav button,
 .wait p {
   color: var(--soft);
 }
+.header-popover {
+  position: relative;
+}
+.counter {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  border: 0;
+  padding: 0;
+  cursor: help;
+}
+.popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 5;
+  background: #111918;
+  border: 1px solid #32433f;
+  box-shadow: 0 10px 30px #0006;
+  border-radius: 12px;
+  padding: 12px 16px;
+  font: 14px/1.5 Arial;
+  letter-spacing: 0;
+  text-align: left;
+  color: #e1eee9;
+}
+#global-info {
+  width: min(250px, 85vw);
+  right: 50%;
+  transform: translateX(50%);
+}
+.wallet-menu {
+  min-width: 144px;
+}
+.wallet-menu button {
+  width: 100%;
+  text-align: left;
+}
+@media (max-width: 900px) {
+  header .header-popover:not(.total) {
+    margin-left: auto;
+  }
+}

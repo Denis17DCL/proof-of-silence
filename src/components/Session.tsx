@@ -11,6 +11,7 @@ import { useRouter } from 'next/router'
 import Link from 'next/link'
 import { wallet, type Session } from '../lib/wallet'
 import type { Inventory } from '../lib/collection'
+const disconnected = 'proof.wallet.disconnected'
 type Task = (notify: (text: string) => void) => Promise<void>
 function useStateModel() {
   const [session, set] = useState<Session>()
@@ -53,17 +54,18 @@ function useStateModel() {
     }
     eth?.on?.('accountsChanged', reset)
     eth?.on?.('chainChanged', reset)
-    eth
-      ?.request({ method: 'eth_accounts' })
-      .then(async (accounts) => {
-        if (
-          Array.isArray(accounts) &&
-          accounts.length &&
-          (await eth.request({ method: 'eth_chainId' })) === '0xaa36a7'
-        )
-          set(await wallet())
-      })
-      .catch(() => {})
+    if (!localStorage.getItem(disconnected))
+      eth
+        ?.request({ method: 'eth_accounts' })
+        .then(async (accounts) => {
+          if (
+            Array.isArray(accounts) &&
+            accounts.length &&
+            (await eth.request({ method: 'eth_chainId' })) === '0xaa36a7'
+          )
+            set(await wallet())
+        })
+        .catch(() => {})
     return () => {
       eth?.removeListener?.('accountsChanged', reset)
       eth?.removeListener?.('chainChanged', reset)
@@ -90,7 +92,20 @@ function useStateModel() {
   return {
     session,
     account: session?.signer.address.toLowerCase(),
-    connect: () => run(async () => set(await wallet())),
+    connect: () =>
+      run(async () => {
+        const next = await wallet()
+        localStorage.removeItem(disconnected)
+        set(next)
+      }),
+    disconnect: () => {
+      set(undefined)
+      message('')
+      localStorage.setItem(disconnected, '1')
+      void window.ethereum
+        ?.request({ method: 'wallet_revokePermissions', params: [{ eth_accounts: {} }] })
+        .catch(() => {})
+    },
     run,
     status,
     busy,
@@ -101,9 +116,92 @@ function useStateModel() {
 }
 const Context = createContext<ReturnType<typeof useStateModel> | null>(null)
 export const useSession = () => useContext(Context)!
+function HeaderActions({ minutes }: { minutes: string }) {
+  const { account, busy, connect, disconnect } = useSession()
+  const [panel, open] = useState<'wallet' | 'time' | null>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!panel) return
+    function outside(e: Event) {
+      if (e.target instanceof Element && !e.target.closest('.header-popover')) open(null)
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        if (panel === 'wallet') trigger.current?.focus()
+        open(null)
+      }
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('focusin', outside)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('focusin', outside)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [panel])
+  return (
+    <>
+      <div
+        className="total header-popover"
+        onPointerEnter={(e) => {
+          if (e.pointerType === 'mouse' && panel !== 'wallet') open('time')
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType === 'mouse' && panel === 'time') open(null)
+        }}
+      >
+        <button
+          className="counter"
+          aria-describedby="global-info"
+          onFocus={() => open('time')}
+          onClick={() => open('time')}
+        >
+          <strong>{minutes}</strong> min<small>Global silence</small>
+        </button>
+        <span className="popover" id="global-info" role="tooltip" hidden={panel !== 'time'}>
+          Total minutes of silence everyone has listened to on this site, including previews.
+        </span>
+      </div>
+      <div className="header-popover">
+        {account ? (
+          <>
+            <button
+              ref={trigger}
+              className="link"
+              disabled={busy}
+              aria-expanded={panel === 'wallet'}
+              onClick={() => open(panel === 'wallet' ? null : 'wallet')}
+            >
+              {account.slice(0, 6)}…{account.slice(-4)} <span aria-hidden>⌄</span>
+            </button>
+            {panel === 'wallet' && (
+              <div className="popover wallet-menu">
+                <button
+                  className="link"
+                  disabled={busy}
+                  onClick={() => {
+                    open(null)
+                    disconnect()
+                  }}
+                >
+                  Disconnect
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          <button className="link" disabled={busy} onClick={connect}>
+            Connect wallet
+          </button>
+        )}
+      </div>
+    </>
+  )
+}
 export function SessionProvider({ children }: { children: ReactNode }) {
   const state = useStateModel()
-  const { account, busy, connect, status, failure, refresh } = state
+  const { account, status, failure, refresh } = state
   const { pathname } = useRouter()
   const [minutes, set] = useState('—')
   useEffect(() => {
@@ -134,12 +232,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             )
           })}
         </div>
-        <div className="total">
-          <strong>{minutes}</strong> min<small>Global silence</small>
-        </div>
-        <button className="link" disabled={busy} onClick={connect}>
-          {account ? account.slice(0, 6) + '…' + account.slice(-4) : 'Connect wallet'}
-        </button>
+        <HeaderActions key={account} minutes={minutes} />
       </header>
       {status && (
         <div className="notice" role="status">

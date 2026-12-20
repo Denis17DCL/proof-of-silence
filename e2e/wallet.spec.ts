@@ -1,9 +1,6 @@
 import { test, expect } from '@playwright/test'
-test('countdown persists until assignment and a declined signature stays retryable', async ({
-  page,
-}) => {
-  let assigned = false
-  const owner = '0x0000000000000000000000000000000000000001'
+const owner = '0x0000000000000000000000000000000000000001'
+test.beforeEach(async ({ page }) => {
   await page.addInitScript((owner) => {
     Object.defineProperty(window, 'ethereum', {
       value: {
@@ -17,6 +14,26 @@ test('countdown persists until assignment and a declined signature stays retryab
     })
   }, owner)
   await page.route('**/api/minutes', (route) => route.fulfill({ json: 0 }))
+})
+test('header explains listening time and remembers wallet disconnect', async ({ page }) => {
+  await page.goto('/')
+  await page.getByText('Global silence').hover()
+  await expect(page.getByRole('tooltip')).toContainText('Total minutes')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('tooltip')).toBeHidden()
+  const address = page.getByRole('button', { name: /0x0000/ })
+  await address.click()
+  await page.getByRole('button', { name: 'Disconnect' }).click()
+  await page.reload()
+  const connect = page.getByRole('button', { name: 'Connect wallet' })
+  await expect(connect).toBeVisible()
+  await connect.click()
+  await expect(address).toBeVisible()
+})
+test('countdown persists until assignment and a declined signature stays retryable', async ({
+  page,
+}) => {
+  let assigned = false
   await page.route('**/api/editions', (route) =>
     route.fulfill({
       json: {
