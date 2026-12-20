@@ -103,6 +103,14 @@ header b{font-size:17px}
 #mintGuide li{margin:9px 0;padding-left:4px}
 #mintGuide li::marker{color:var(--mint);font-family:monospace}
 #mintGuide strong{color:#f2f4ed}
+#collectionIntro{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px 0;border-bottom:1px solid #263331}
+#collectionIntro p,#guide p.rarityIntro{font:clamp(19px,2vw,24px)/1.4 Georgia;color:#f2f4ed;margin:0;max-width:640px}
+#collectionIntro a{font:14px/1.8 Arial;color:#e2e8e7}
+#collectionIntro span,#guide .supply{color:var(--mint)}
+#guide .supply{font:13px/1.6 monospace}
+#guide p.rarityIntro{margin:12px 0 20px;max-width:800px}
+#guide .entry .traitList{font:12px/1.6 monospace;color:#9ba8a5}
+@media(max-width:740px){#collectionIntro{align-items:start;flex-direction:column;gap:10px}}
 </style>
 <header><a href="#about"><b>Proof of Silence</b></a><div class="links"><a href="#about">About</a><a href="#explore">Explore</a><a href="#mint">Mint</a><a href="#collection">My Collection</a></div><div class="total"><strong id="minutes">—</strong> min <small>GLOBAL SILENCE</small></div><div class="account"><button id="wallet" title="Connect or refresh wallet">Connect wallet</button><div><a id="mode" href="/?sepolia#mint">Demo</a><a id="demoLink" href="/?demo#about" hidden>Demo</a></div></div></header><div id="chainBar"><button id="deployFull" hidden>Deploy 1,000 · Sepolia</button><span id="operator"></span><span id="chainStatus" role="status"></span></div>
 <main id="listen" hidden><article hidden>
@@ -125,6 +133,10 @@ header b{font-size:17px}
 <h1>Explore</h1>
 <div id="tabs"><a href="#explore">Collection</a><a href="#explore/rarities">Rarities</a><a href="#explore/traits">Traits</a><a href="#explore/themes">Themes</a><a href="#explore/stats">Statistics</a></div>
 <div id="gallery">
+<div id="collectionIntro">
+<p>1,000 NFTs across nine categories. Every piece lasts 30 seconds. Only 20 belong to the three rarest categories.</p>
+<a href="#explore/rarities">10 Super Rare · 9 Sacred · 1 Absolute<br><span>Explore all nine categories →</span></a>
+</div>
 <div id="filters"><input id="lookup" type="search" placeholder="Edition #" aria-label="Edition number"><select id="status" aria-label="Status"><option>All statuses</option><option>Unminted</option><option>Minted</option><option>Revealed</option><option>Owned</option></select><select id="rarity" aria-label="Rarity"><option>All rarities</option></select><select id="theme" aria-label="Theme"><option value="">All themes</option></select><select id="sortRank" aria-label="Sort by"><option>Revealed first</option><option>Edition number</option><option>Rarest first</option></select><span id="matches"></span></div>
 <div id="grid"></div>
 <div id="pages"><button aria-label="Previous page">←</button><span></span><button aria-label="Next page">→</button></div>
@@ -246,4 +258,4 @@ ctx.lineTo(400+r*Math.cos(a),400+r*Math.sin(a))}
 ctx.strokeStyle='rgba(165,248,220,'+(.18+.42*Math.sin(j*.05)**2)+')';ctx.stroke()}
 ctx.fillStyle='#abf6db';ctx.beginPath();ctx.arc(400,400,6,0,7);ctx.fill()}
 let sent=0;elapsed=0;draw();setInterval(()=>{if(playing)draw()},50)
-</script><script src="full.js?v=338db9cfab4c"></script><script src="app.js?v=99183d551adb"></script></html>
+</script><script src="full.js?v=338db9cfab4c"></script><script src="app.js?v=23b5b5bd9ee2"></script></html>

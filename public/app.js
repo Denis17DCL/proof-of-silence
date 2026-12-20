@@ -32,16 +32,16 @@ function traits(x){
  if(pos.v7)return '<small>'+x.topic+' · Rank #'+x.rank+' · '+x.score+' points</small>'+badges(x)
  return '<details class="rank"><summary>'+x.topic+' · Rank #'+x.rank+' / 1,000</summary><p>'+x.score.toFixed(2)+' points<br>Category '+x.parts[0]+' · Theme '+x.parts[1]+' · Traits '+x.parts[2]+(x.format?' · Form '+x.parts[3]:'')+'</p></details>'+badges(x)
 }
-const labels=[
-'The artist is standing beside you. You have just asked when the work begins.',
-'The guard tells you the empty plinth is the work. You slowly take your coffee off it.',
-'At the opening, everyone waits for someone important to nod.',
-'The red dot goes up. The artist learns what the gallery charged.',
-'You leave the gallery. The piece continues. You go back in to check.',
-'Only ten exist. The museum has borrowed the space between two of them.',
-'The collector asks for a minute alone with the work. The dealer starts a stopwatch.',
-'The museum declined to lend this work. We have reproduced it here in full.',
-'The artist requests a moment of silence. The gallery takes fifty percent.'
+const rarityNotes=[
+'The pause after a mistake, while everyone decides who will acknowledge it first.',
+'The instant before somebody breaks. Sometimes the effort to stay quiet is the funniest part.',
+'What passes between people when a glance, a gesture or an unanswered message says enough.',
+'The words arrive too late. These scenes linger on what someone wishes they had said.',
+'A small interruption in ordinary life leaves room for a very large question.',
+'Ten impossible sounds. Try to imagine one and notice what your mind puts in its place.',
+'Nine moments of stillness. A prayer, a breath, a room where everyone quietly waits together.',
+'The only piece without a description, theme or numeric traits. For 30 seconds, the player reads “Listening to …”. It holds rank #1 with 100 points.',
+'Fifty encounters with contemporary art, its price tags and the people paid to explain it.'
 ]
 function curatorWords(x){return (300+((x.id*7919)%9701)).toLocaleString('en-US')}
 function badges(x){
@@ -301,6 +301,7 @@ $('#pages').onclick=e=>{if(e.target.tagName==='BUTTON'){offset+=e.target=== $('#
 async function explore(section){
  const seq=request
  tab=['themes','traits','rarities','stats'].includes(section)?section:''
+ $('#collectionIntro').hidden=pos.legacyMode
  $('#gallery').hidden=!!tab;$('#guide').hidden=!tab
  for(const a of document.querySelectorAll('#tabs a'))a.classList.toggle('active',a.hash==='#explore'+(tab?'/'+tab:''))
  const guide=$('#guide')
@@ -314,8 +315,12 @@ async function explore(section){
  guide.innerHTML='<div class="entry"><h3>Imaginary museum label</h3><div><p class="museum">The artist said nothing. The curator was paid by the word.</p><p>This number imagines how many words a curator would need to explain 30 seconds of silence. It earns no rarity points. The curator has appealed.</p></div></div><p>Each edition has a theme and three numeric traits, except Absolute Silence. <a href="#explore/themes" style="color:var(--mint)">Explore all 13 themes →</a> Scores are percentages. Unspoken Words is a count.</p>'+definitions.map(([label,desc])=>'<div class="entry"><h3>'+label+'</h3><p>'+desc+'</p></div>').join('')
  return}
  if(tab==='rarities'){
- const v3=pos.current
- guide.innerHTML='<small>PERMANENT COLLECTION　 /　 AUDIO GUIDE</small><h3>How rarity works</h3><p>Mint odds decide which category you draw. Your offer never adds points. Each edition has a fixed score across all 1,000 works, including sealed pieces. Equal scores share a rank. Absolute Silence alone receives 100 points and rank #1.</p><details class="math"><summary>Score breakdown · 60 + 15 + '+(v3?'20 + 5':'25')+'</summary><p>Category · up to 60 points. A category with 100 editions earns 20 points, with 10 editions 40. Formula: 20 × log₁₀(1,000 / supply).</p><p>Theme · up to 15 points. We measure the share of editions in the same category with this theme.</p><p>Traits · up to '+(v3?20:25)+' points. For each trait we measure the share in the same category with an equal or higher value. We average the three bonuses.</p><p>For each share p, the bonus fraction is min(1, −log₁₀(p) / 2). A 10% share earns half the available points, 1% or less earns all. Each component is rounded to two decimals before ranking.</p></details>'+[0,1,2,3,4,8,5,6,7].map(k=>'<div class="entry"><div><h3 style="color:var(--mint);filter:hue-rotate('+hue[k]+'deg)">'+names[k]+' Silence</h3><small>'+counts[k]+' / 1,000　·　'+counts[k]/10+'%</small></div><div><p class="museum">'+labels[k]+'</p><p>'+(sets[k].map(i=>definitions[i][0]).join(' · ')||'One edition. No traits. No description.')+'</p></div></div>').join('')+'<p>The ten Super Rare editions each imagine an impossible sound. Their descriptions unlock on playback.</p><p>These percentages show the full collection. Mint odds depend on the offer and remaining supply.</p><small>'+(v3?'THIRD EDITION':'THIRD EDITION PREVIEW')+'</small><h3>Description form</h3><p>Form earns up to 5 points based on its share of all 1,000 works. The three numeric traits share the remaining 20 trait points. Form does not affect mint odds.</p>'+[
+ const v3=pos.current||(!pos.connected&&pos.on&&!pos.legacyMode)
+ const rows=[7,6,5,8,4,3,2,0,1].map(k=>{
+  const traits=sets[k].map(i=>definitions[i][0]).join(' · ')
+  return `<div class="entry"><div><h3>${names[k]} Silence</h3><div class="supply">${counts[k]} / 1,000 · ${counts[k]/10}%</div></div><div><p>${rarityNotes[k]}</p>${traits?'<p class="traitList">'+traits+'</p>':''}</div></div>`
+ }).join('')
+ guide.innerHTML='<small>1,000 NFTS　 /　 9 CATEGORIES</small><p class="rarityIntro">Of the 1,000 silences, 999 begin with words. One gives you no scene to imagine. That single edition is Absolute Silence.</p><p>The three rarest categories account for 20 works, or 2% of the collection. The percentages below show the full edition sizes. Your <a style="color:var(--mint)" href="#mint">mint odds</a> depend on your offer and the works still available.</p>'+rows+'<h3>How rank works</h3><p>A smaller category gives a piece more starting points. Sacred Silence starts at 40.92 points and Super Rare Silence at 40. A Super Rare piece can still outrank a Sacred one through its theme, traits and wording.</p><p>Each score is fixed across all 1,000 works, including sealed pieces. Equal scores share a rank. Paying more can change your odds of drawing a category. It never adds points to the NFT.</p><details class="math"><summary>Score breakdown · 60 + 15 + '+(v3?'20 + 5':'25')+'</summary><p>Category · up to 60 points. A category with 100 editions earns 20 points, with 10 editions 40. The formula is 20 × log₁₀(1,000 / supply).</p><p>Theme · up to 15 points. We measure the share of editions in the same category with this theme.</p><p>Traits · up to '+(v3?20:25)+' points. For each trait we measure the share in the same category with an equal or higher value. We average the three bonuses.</p><p>For each share p, the bonus fraction is min(1, −log₁₀(p) / 2). A 10% share earns half the available points, 1% or less earns all. Each component is rounded to two decimals before ranking.</p></details><h3>Description form</h3><p>The wording of a piece contributes up to 5 points. Less common forms earn more. Form does not affect mint odds.</p>'+[
  ['The silence after…','500 · 50% · 0.75 pts','The moment just after something happens.'],
  ['The silence of…','299 · 29.9% · 1.31 pts','A person, place or thing whose silence you imagine.'],
  ['Free form','200 · 20% · 1.75 pts','The scene leaves you to find the silence.']
