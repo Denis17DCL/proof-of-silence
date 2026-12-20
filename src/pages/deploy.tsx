@@ -4,6 +4,7 @@ import { useSession } from '../components/Session'
 import { broadcast, preflight, verifyDeployment } from '../lib/release'
 import { chain } from '../lib/networks'
 import release from '../../releases/sepolia.json'
+import deployed from '../../releases/deployed-sepolia.json'
 const key = 'proof.deploy.' + release.digest
 type Plan = Awaited<ReturnType<typeof preflight>>
 export default function Deploy() {
@@ -12,6 +13,20 @@ export default function Deploy() {
   const [hash, sent] = useState('')
   const [contract, verified] = useState('')
   if (chain.id !== 11155111) return <main>Browser deployment is disabled on this network.</main>
+  if (release.digest === deployed.digest)
+    return (
+      <main className="proof" style={{ overflowWrap: 'anywhere' }}>
+        <small>SEPOLIA TESTNET</small>
+        <h1>Already deployed</h1>
+        <p>
+          <a href={chain.explorer + '/address/' + deployed.address}>{deployed.address}</a>
+        </p>
+        <p>
+          <a href={chain.explorer + '/tx/' + deployed.transaction}>View deployment ↗</a>
+        </p>
+        <a href="/collection">My Collection</a>
+      </main>
+    )
   const allowed = account === release.creator.toLowerCase()
   async function check() {
     if (!session || !allowed) return

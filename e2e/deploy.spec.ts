@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test'
+import release from '../releases/sepolia.json'
+import deployed from '../releases/deployed-sepolia.json'
 test('deployment page does not offer a transaction to other wallets', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'ethereum', {
@@ -13,6 +15,9 @@ test('deployment page does not offer a transaction to other wallets', async ({ p
     })
   })
   await page.goto('/deploy')
-  await expect(page.getByText('Switch to the owner account.')).toBeVisible()
+  if (release.digest === deployed.digest) {
+    await expect(page.getByText('Already deployed')).toBeVisible()
+    await expect(page.getByText(deployed.address)).toBeVisible()
+  } else await expect(page.getByText('Switch to the owner account.')).toBeVisible()
   await expect(page.locator('main button')).toHaveCount(0)
 })

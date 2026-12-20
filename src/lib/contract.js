@@ -1,6 +1,7 @@
 import { chain } from './networks.js'
 import { getAddress, ZeroAddress } from 'ethers'
-const testAddress = '0x92dF721D5064C5D951bb424015e6f83851894756'
+import deployment from '../../releases/deployed-sepolia.json' with { type: 'json' }
+const testAddress = deployment.address
 export const address = getAddress(
   process.env.NEXT_PUBLIC_CONTRACT_ADDRESS || (chain.id === 11155111 ? testAddress : ''),
 )
