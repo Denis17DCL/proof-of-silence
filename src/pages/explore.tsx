@@ -1,3 +1,4 @@
+import { chain } from '../lib/networks.js'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
 import { useState } from 'react'
@@ -150,7 +151,7 @@ export default function Explore() {
               )}
             </>
           ) : (
-            <p>Reading Sepolia…</p>
+            <p>Reading {chain.name}…</p>
           )}
         </>
       )}

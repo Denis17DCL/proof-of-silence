@@ -1,3 +1,4 @@
+import { chain } from '../../lib/networks.js'
 import { useRouter } from 'next/router'
 import { useState, useEffect, useRef } from 'react'
 import { address, explorer } from '../../lib/contract'
@@ -64,7 +65,7 @@ export default function Proof() {
   return (
     <main className="proof">
       <h1>{meta.name}</h1>
-      <small>✓ Inscribed on Ethereum Sepolia</small>
+      <small>✓ Inscribed on {chain.name}</small>
       <iframe ref={frame} sandbox="allow-scripts" title="On-chain player" srcDoc={player} />
       <div className="tabs">
         <button

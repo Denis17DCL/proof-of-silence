@@ -67,6 +67,6 @@ export default async function handler(req, res) {
       creator: creator.toLowerCase(),
     })
   } catch {
-    res.status(503).json({ error: 'Sepolia data unavailable. Please retry.' })
+    res.status(503).json({ error: 'Collection data unavailable. Please retry.' })
   }
 }

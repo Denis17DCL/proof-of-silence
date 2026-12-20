@@ -1,3 +1,4 @@
+import { chain } from '../lib/networks.js'
 import Link from 'next/link'
 import { Preview, Verify } from '../components/Player'
 import { Rarities } from '../components/Rarities'
@@ -17,21 +18,22 @@ export default function Home() {
           Each track contains 30 seconds of mathematically verified silence. A few words give your
           imagination something to do.
         </p>
-        <p>Inscribe your piece to store its words, artwork and player on Ethereum Sepolia.</p>
+        <p>Inscribe your piece to store its words, artwork and player on {chain.name}.</p>
         <p>Some call it conceptual art. Others call it nothing. Both are correct.</p>
         <p className="artline">Listen. Feel the difference.</p>
         <Link className="cta" href="/mint">
           Mint your moment of silence
         </Link>
         <p>
-          Sepolia testnet · <a href={explorer + '/address/' + address}>Contract ↗</a>
+          {chain.id === 1 ? chain.name : 'Sepolia testnet'} ·{' '}
+          <a href={explorer + '/address/' + address}>Contract ↗</a>
         </p>
       </article>
       <Preview />
       <div id="homeMore">
         <div className="chapter">
           <div>
-            <small>01　 /　 ETHEREUM SEPOLIA</small>
+            <small>01　 /　 {chain.name.toUpperCase()}</small>
             <h2>
               We put nothing on the blockchain.
               <br />
@@ -91,15 +93,15 @@ export default function Home() {
             <div>
               <h3>Mint</h3>
               <p>
-                Choose your offer from $1 in test ETH. You pay the offer, Chainlink fee and gas.
-                Chainlink randomly selects your piece using the odds for your offer.
+                Choose your offer from $1 in {chain.native}. You pay the offer, Chainlink fee and
+                gas. Chainlink randomly selects your piece using the odds for your offer.
               </p>
             </div>
             <div>
               <h3>Inscribe</h3>
               <p>
                 Keep it sealed or unlock playback. Sign a free ownership check, then pay gas in a
-                second transaction to record your work on Sepolia.
+                second transaction to record your work on {chain.name}.
               </p>
             </div>
             <div>

@@ -1,9 +1,10 @@
+import { chain } from '../lib/networks.js'
 import { Contract, JsonRpcProvider } from 'ethers'
 import { abi, address } from '../lib/contract'
 export const rpc = new JsonRpcProvider(
-  process.env.SEPOLIA_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com',
-  11155111,
-  { staticNetwork: true, batchMaxCount: 5 },
+  (chain.id === 1 ? process.env.MAINNET_RPC_URL : process.env.SEPOLIA_RPC_URL) || chain.rpc,
+  chain.id,
+  { batchMaxCount: 5 },
 )
 export const nft = new Contract(address, abi, rpc)
 export function approved(origin) {

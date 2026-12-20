@@ -1,3 +1,4 @@
+import { chain } from '../lib/networks.js'
 import type { AppProps } from 'next/app'
 import Head from 'next/head'
 import { SessionProvider } from '../components/Session'
@@ -9,7 +10,7 @@ export default function App({ Component, pageProps, router }: AppProps) {
         <title>Proof of Silence</title>
         <meta
           name="description"
-          content="1,000 moments of mathematically verified silence on Ethereum Sepolia."
+          content={'1,000 moments of mathematically verified silence on ' + chain.name + '.'}
         />
       </Head>
       <Component key={router.pathname} {...pageProps} />

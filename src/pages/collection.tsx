@@ -1,3 +1,4 @@
+import { chain } from '../lib/networks.js'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { address } from '../lib/contract'
@@ -36,7 +37,7 @@ export default function Collection() {
   )
   return (
     <main>
-      <small>ETHEREUM SEPOLIA</small>
+      <small>{chain.name.toUpperCase()}</small>
       <h1>My Collection</h1>
       {!session ? (
         <button className="cta" onClick={connect} disabled={busy}>

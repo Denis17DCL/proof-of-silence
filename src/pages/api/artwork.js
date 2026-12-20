@@ -1,3 +1,4 @@
+import { chain } from '../../lib/networks.js'
 import { id, toBeHex } from 'ethers'
 import { address } from '../../lib/contract'
 import { nft, rpc } from '../../server/chain'
@@ -5,7 +6,7 @@ import { nft, rpc } from '../../server/chain'
 async function inscription(token) {
   const topic = id('Inscribed(uint256)')
   const index = toBeHex(token, 32)
-  const url = new URL('https://eth-sepolia.blockscout.com/api')
+  const url = new URL(chain.indexer + '/api')
   url.search = new URLSearchParams({
     module: 'logs',
     action: 'getLogs',

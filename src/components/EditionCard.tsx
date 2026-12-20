@@ -1,3 +1,4 @@
+import { chain } from '../lib/networks.js'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { address } from '../lib/contract'
@@ -106,7 +107,9 @@ export function EditionCard({ item, detail = false }: { item: Edition; detail?: 
             <Seal minted />
             {category}
             <h3>Ready to inscribe</h3>
-            <p>Sign a free ownership check, then confirm the gas to store the work on Sepolia.</p>
+            <p>
+              Sign a free ownership check, then confirm the gas to store the work on {chain.name}.
+            </p>
             <button
               className="cta"
               disabled={busy}

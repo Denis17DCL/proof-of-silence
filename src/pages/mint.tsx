@@ -1,3 +1,4 @@
+import { chain } from '../lib/networks.js'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
 import Link from 'next/link'
@@ -34,7 +35,7 @@ export default function Mint() {
             if (active) show(q)
           })
           .catch(() => {
-            if (active) warn('Quote unavailable. Check your Sepolia ETH balance and try again.')
+            if (active) warn('Quote unavailable. Check your wallet balance and try again.')
           }),
       500,
     )
@@ -62,15 +63,17 @@ export default function Mint() {
   return (
     <main id="mint">
       <div>
-        <small>ETHEREUM · SEPOLIA TESTNET</small>
+        <small>
+          {chain.id === 1 ? 'ETHEREUM MAINNET · REAL ETH' : 'ETHEREUM · SEPOLIA TESTNET'}
+        </small>
         <h1>How much is your silence worth?</h1>
-        <p>Pay what you want in test ETH. Minimum $1.</p>
+        <p>Pay what you want in {chain.native}. Minimum $1.</p>
         <details id="mintGuide">
           <summary>How it works · Mint → Inscribe → Play</summary>
           <ol>
             <li>
-              <strong>Mint a sealed NFT.</strong> Connect your wallet to Sepolia. Confirm your offer
-              plus the Chainlink fee and network gas in test ETH.
+              <strong>Mint a sealed NFT.</strong> Connect your wallet to {chain.name}. Confirm your
+              offer plus the Chainlink fee and network gas in {chain.native}.
             </li>
             <li>
               <strong>Wait for your silence.</strong> Chainlink supplies a random number that
@@ -80,7 +83,7 @@ export default function Mint() {
               <strong>Inscribe when you’re ready.</strong> Keep your NFT sealed, transfer it, or
               choose “Inscribe my silence” to unlock playback. Sign a free message to prove
               ownership, then confirm a second transaction. You pay only gas to record the work
-              permanently on Sepolia.
+              permanently on {chain.name}.
             </li>
             <li>
               <strong>Press Play.</strong> The player shows the words as your 30 seconds begin.

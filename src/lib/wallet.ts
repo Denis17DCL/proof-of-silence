@@ -1,3 +1,4 @@
+import { chain, chainHex } from './networks.js'
 import {
   BrowserProvider,
   Contract,
@@ -19,12 +20,12 @@ export async function wallet() {
   const injected = window.ethereum
   if (!injected) throw Error('Open in an Ethereum wallet browser or install a wallet extension.')
   await injected.request({ method: 'eth_requestAccounts' })
-  if ((await injected.request({ method: 'eth_chainId' })) !== '0xaa36a7')
+  if ((await injected.request({ method: 'eth_chainId' })) !== chainHex)
     await injected.request({
       method: 'wallet_switchEthereumChain',
-      params: [{ chainId: '0xaa36a7' }],
+      params: [{ chainId: chainHex }],
     })
-  const provider = new BrowserProvider(injected, 11155111)
+  const provider = new BrowserProvider(injected, chain.id)
   const signer = await provider.getSigner()
   return { provider, signer, contract: new Contract(address, abi, signer) }
 }
@@ -34,7 +35,7 @@ export async function mint(s: Session, usd: number, notify: (message: string) =>
   const { art, opts } = await estimate(s, usd)
   notify('Confirm the mint in your wallet.')
   const tx: ContractTransactionResponse = await s.contract.mint(art, opts)
-  notify('Confirming mint on Sepolia…')
+  notify('Confirming mint on ' + chain.name + '…')
   const receipt = await tx.wait()
   for (const event of receipt?.logs ?? []) {
     if (event.address.toLowerCase() !== address.toLowerCase()) continue

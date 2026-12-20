@@ -41,15 +41,16 @@ The check runs TypeScript, Hardhat tests, a production build and Playwright agai
 
 With POS_WORKS_KEY in the shell, run `npm run verify` to validate every work, the inventory, tie-aware ranks and all Merkle proofs. Node CLI scripts read exported environment variables. Next's .env.local loading applies only to the site.
 
-## Sepolia release
+## Deploy and verify
 
-The default site address points to the existing test deployment. The new Solidity source is for the next deployment. Its constructor takes the treasury, catalog root, VRF wrapper and eight-decimal ETH/USD feed. It emits an indexed Inscribed event for transaction lookup. If no indexed transaction is available the proof page links to contract events.
+Run from a clean checkout with Node 24, `npm ci` and `npm run check`. Keep POS_WORKS_KEY in the local shell for catalog validation. Never expose it to the browser. The current site stays on its previous contract until you explicitly change the build configuration.
 
-1. Use a separate local shell. Export SEPOLIA_RPC_URL, POS_WORKS_KEY, TREASURY, DEPLOY_KEYSTORE (an absolute path to an encrypted Ethereum JSON keystore outside the repo), and KEYSTORE_PASSWORD. Use a dedicated testnet signer. The treasury must differ from the signer.
-2. Run `npm run deploy` to compile, validate all works and estimate deployment gas. Confirm the creator, treasury, root and network. The contract specifies a 7.5% ERC-2981 royalty. Marketplace payment is voluntary.
-3. Only when ready to spend test ETH, run `npm run deploy -- --broadcast`. The contract starts with sales closed.
-4. Set NEXT_PUBLIC_CONTRACT_ADDRESS to the printed address, rebuild and deploy. Configure Vercel with the Next.js preset and the server variables above. Approved signing origins are in `src/server/chain.js`. Private review at `/review` is restricted to the catalog curator independently of the contract deployer.
-5. Connect the creator wallet on Sepolia and open the sale in My Collection. Test mint, assignment, inscription and playback with a different wallet.
+1. Run `npm run deploy -- --network sepolia`. The default action validates the catalog, checks RPC chain ID, feed freshness and native VRF pricing, simulates creation and prints gas, balance and digests. Confirm creator, treasury and Chainlink addresses. SEPOLIA_CREATOR, SEPOLIA_TREASURY and SEPOLIA_RPC_URL override the test defaults.
+2. For Sepolia wallet signing, run `npm run deploy -- --network sepolia --prepare`. Review and commit the unsigned releases/sepolia.json then build the site. Open /deploy with the creator wallet. Select Check deployment, review fees and sign Deploy on Sepolia once. Save the transaction hash. After an interruption use Check deployment in the same browser or look up the receipt before signing again.
+3. For CLI signing instead, export SEPOLIA_KEYSTORE (absolute path to an encrypted JSON keystore outside the repo), SEPOLIA_KEYSTORE_PASSWORD and SEPOLIA_MAX_ETH (total gas budget in ETH) in a private shell. Run `npm run deploy -- --network sepolia --broadcast --confirm sepolia-<digest>`, substituting the full dry-run digest including 0x. Keep signing credentials off Vercel.
+4. Before opening the sale run `npm run deploy -- --network sepolia --check <address>`. This checks deployed code, roles, catalog root, royalties, oracles, metadata, inventory, closed sale, zero supply and quote. It does not publish source on a block explorer.
+5. Set NEXT_PUBLIC_NETWORK=sepolia and NEXT_PUBLIC_CONTRACT_ADDRESS to the verified address and rebuild. Configure SEPOLIA_RPC_URL on the server. Check the site against the new contract. Open the sale from My Collection as creator. Use another wallet to mint, wait for a real VRF callback, inscribe and check playback, proof and transfers.
+6. After testnet acceptance and independent review, repeat the CLI flow from the tested commit with `--network mainnet`, MAINNET_ variables and a fresh `mainnet-<digest>` confirmation. Explicit MAINNET_CREATOR and MAINNET_TREASURY are required. Verify MAINNET_RPC_URL and funding, compare the runtime hash and catalog root with Sepolia and review network-specific constructor arguments. Only after verification rebuild with NEXT_PUBLIC_NETWORK=mainnet and the verified mainnet address. Browser deployment is disabled on mainnet.
 
 ## Release behavior and administration
 

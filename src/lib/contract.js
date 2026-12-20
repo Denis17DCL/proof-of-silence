@@ -1,6 +1,12 @@
-export const address =
-  process.env.NEXT_PUBLIC_CONTRACT_ADDRESS || '0x92dF721D5064C5D951bb424015e6f83851894756'
-export const explorer = 'https://sepolia.etherscan.io'
+import { chain } from './networks.js'
+import { getAddress, ZeroAddress } from 'ethers'
+const testAddress = '0x92dF721D5064C5D951bb424015e6f83851894756'
+export const address = getAddress(
+  process.env.NEXT_PUBLIC_CONTRACT_ADDRESS || (chain.id === 11155111 ? testAddress : ''),
+)
+if (address === ZeroAddress || (chain.id === 1 && address === testAddress))
+  throw Error('Configure the deployed collection for this network.')
+export const explorer = chain.explorer
 export const errorMessages = {
   SaleClosed: 'The sale is closed.',
   SoldOut: 'All 1,000 editions have been minted.',

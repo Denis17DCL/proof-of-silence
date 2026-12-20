@@ -1,3 +1,4 @@
+import { chain, chainHex } from '../lib/networks.js'
 import {
   createContext,
   useCallback,
@@ -63,7 +64,7 @@ function useStateModel() {
           if (
             Array.isArray(accounts) &&
             accounts.length &&
-            (await eth.request({ method: 'eth_chainId' })) === '0xaa36a7'
+            (await eth.request({ method: 'eth_chainId' })) === chainHex
           )
             set(await wallet())
         })
@@ -250,7 +251,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       )}
       {failure && ['/mint', '/collection', '/explore'].includes(pathname) && (
         <div role="alert">
-          Sepolia data unavailable.{' '}
+          {chain.name} data unavailable.{' '}
           <button className="link" onClick={refresh}>
             Retry
           </button>
