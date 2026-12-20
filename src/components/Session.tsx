@@ -124,7 +124,7 @@ function useStateModel() {
     failure,
   }
 }
-const Context = createContext<ReturnType<typeof useStateModel> | null>(null)
+const Context = createContext<(ReturnType<typeof useStateModel> & { minutes: string }) | null>(null)
 export const useSession = () => useContext(Context)!
 function HeaderActions({ minutes }: { minutes: string }) {
   const { account, busy, connect, disconnect } = useSession()
@@ -227,7 +227,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('listened', read)
   }, [])
   return (
-    <Context.Provider value={state}>
+    <Context.Provider value={{ ...state, minutes }}>
       <header>
         <Link href="/">
           <b>Proof of Silence</b>

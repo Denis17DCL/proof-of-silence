@@ -1,3 +1,4 @@
+import { Stats } from '../components/Stats'
 import { chain } from '../lib/networks.js'
 import Link from 'next/link'
 import { useRouter } from 'next/router'
@@ -75,10 +76,7 @@ export default function Explore() {
           ))}
         </>
       ) : tab === 'Stats' ? (
-        <h3>
-          {cards.length} minted · {cards.filter((c) => c.published).length} inscribed ·{' '}
-          {new Set(cards.map((c) => c.owner)).size} holders
-        </h3>
+        <Stats />
       ) : (
         <>
           <Link href="/explore?tab=rarities" className="intro">

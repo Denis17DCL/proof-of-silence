@@ -1,3 +1,4 @@
+import deployment from '../releases/deployed-sepolia.json' with { type: 'json' }
 import { expect, test } from '@playwright/test'
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/minutes', (route) => route.fulfill({ json: 30000 }))
@@ -78,4 +79,26 @@ test('assigned sealed editions show only their category and no player', async ({
   await expect(piece).toHaveCount(1)
   await expect(piece).toContainText('Super Rare Silence')
   await expect(piece.locator('button, .traits span, details')).toHaveCount(0)
+})
+test('Stats distinguishes sealed editions and device plays from global minutes', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.addInitScript(
+    (address) => localStorage.setItem('plays:' + address + ':1', '3'),
+    deployment.address,
+  )
+  await page.goto('/explore?tab=stats')
+  const stats = page.getByRole('region', { name: 'Collection stats' })
+  await expect(stats.locator('dd')).toHaveText([
+    '2 / 1,000',
+    '1',
+    '1',
+    '1',
+    '0.50 min',
+    '$1.50',
+    '#0001 · 3 plays ↗',
+  ])
+  await expect(stats.locator('a')).toHaveAttribute('href', '/proof/1')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
 })
