@@ -77,11 +77,15 @@ order.onchange=()=>{
  if(inlineCard)load(index)
  renderCollection()
 }
+function proofLink(x){
+ return pos.on&&pos.target?.toLowerCase()==='0x92df721d5064c5d951bb424015e6f83851894756'&&x.published?
+  `<a class="proofLink" href="/proof.html?id=${Number(x.id)}">View proof ↗</a>`:''
+}
 function card(x){
  if(!x.id&&pos.v7)return '<div class="piece"><a href="#sealed/'+x.key+'"><small>SEALED · #'+Number(x.key)+'</small><img alt="" src="'+art+'">'+(x.pending?'Please remain silent…':'Reveal my silence →')+'</a></div>'
  if(!x.id&&pos.manual)return '<div class="piece"><a href="#sealed/'+x.key+'"><small>SEALED · #'+Number(x.key)+'</small><img alt="" src="'+art+'">Proof of Silence<small>'+(x.slot?'INSCRIBE →':'PLEASE REMAIN SILENT…')+'</small></a></div>'
  if(!x.id)return '<div class="piece"><a href="#sealed/'+x.key+'"><small>SEALED</small><img alt="" src="'+art+'">Unrevealed silence<small>REVEAL →</small></a></div>'
- return `<div class="piece"><div><small>PROOF OF SILENCE ${number(x)}</small><div class="artwork">${x.k===7?'':'<img alt="" src="'+art+'" style="filter:hue-rotate('+hue[x.k]+'deg)">'}</div>${names[x.k]} Silence</div><button class="quick" data-id="${x.id}" data-number="${number(x)}" aria-label="Play ${number(x)}">▶</button><div class="clock">00:00 / 00:30</div><div class="scene" aria-live="polite"></div><div class="facts">${facts(x)}</div>${traits(x)}</div>`
+ return `<div class="piece"><div><small>PROOF OF SILENCE ${number(x)}</small><div class="artwork">${x.k===7?'':'<img alt="" src="'+art+'" style="filter:hue-rotate('+hue[x.k]+'deg)">'}</div>${names[x.k]} Silence</div><button class="quick" data-id="${x.id}" data-number="${number(x)}" aria-label="Play ${number(x)}">▶</button><div class="clock">00:00 / 00:30</div><div class="scene" aria-live="polite"></div><div class="facts">${facts(x)}</div>${traits(x)}${proofLink(x)}</div>`
 }
 $('#result').onclick=$('#grid').onclick=$('#items').onclick=e=>{
  const btn=e.target.closest('.quick')
@@ -202,7 +206,7 @@ async function route(){
   $('#mintStatus').textContent='Could not load mint data. Refresh your wallet connection. '+$('#chainStatus').textContent
   return
  }
- if(pos.on&&!pos.connected&&!['about'].includes(page))$('#chainStatus').textContent||=pos.main?'Connect your wallet to load Ethereum.':'Connect your wallet to load Sepolia.'
+ if(pos.on&&!pos.connected&&!['about','explore'].includes(page))$('#chainStatus').textContent||=pos.main?'Connect your wallet to load Ethereum.':'Connect your wallet to load Sepolia.'
  if(seq!==request)return
  items=state.items;remaining=state.remaining
  list=items.filter(x=>x.id)
@@ -287,9 +291,9 @@ function controls(x){
 function tile(x){
  const status=x.mine?'Owned':x.status
  const cap='<div class="cap">'+number(x)+'<strong>'+status+'</strong></div>'
- if(x.k===7)return '<div class="tile black">'+cap+(x.k==null?'':controls(x))+'</div>'
+ if(x.k===7)return '<div class="tile black">'+cap+(x.k==null?'':controls(x)+proofLink(x))+'</div>'
  if(x.k==null)return '<div class="tile">'+cap+'<div class="ring '+(x.status==='Minted'?'sealed':'')+'"><svg width="18" height="21" viewBox="0 0 18 21" fill="none" stroke="currentColor"><rect x="2" y="9" width="14" height="10" rx="2"/><path d="M5 9V6a4 4 0 0 1 8 0v3M9 13v3"/></svg></div><small>'+(x.status==='Minted'?'SEALED':'LOCKED')+'</small></div>'
- return '<div class="tile">'+cap+'<img alt="" src="'+art+'" style="filter:hue-rotate('+hue[x.k]+'deg);transform:rotate('+x.id*31+'deg)"><h3>'+names[x.k]+' Silence</h3><small>HOLDER '+x.holder+'</small>'+traits(x)+controls(x)+'</div>'
+ return '<div class="tile">'+cap+'<img alt="" src="'+art+'" style="filter:hue-rotate('+hue[x.k]+'deg);transform:rotate('+x.id*31+'deg)"><h3>'+names[x.k]+' Silence</h3><small>HOLDER '+x.holder+'</small>'+traits(x)+controls(x)+proofLink(x)+'</div>'
 }
 function renderGrid(){
  if(inlineCard?.matches(".tile"))load(0)

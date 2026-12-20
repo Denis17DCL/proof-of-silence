@@ -137,6 +137,7 @@ header b{font-size:17px}
 #homeRarities details small{display:block;letter-spacing:0;margin:0 0 18px;line-height:1.6}
 .stepsGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4vw;margin-bottom:20px}
 @media(max-width:850px){#homeMore{margin-top:36px}#homeMore .chapter,.stepsGrid{grid-template-columns:1fr;gap:14px}#homeRarities summary{gap:8px;font-size:12px}#homeRarities summary span:first-child{font-size:18px}.stepsGrid h3{margin-top:14px}}
+a.proofLink{display:block;color:var(--mint);font:14px Arial;padding:12px 0;margin-top:8px;border-top:1px solid #293532}
 </style>
 <header><a href="#about"><b>Proof of Silence</b></a><div class="links"><a href="#about">About</a><a href="#explore">Explore</a><a href="#mint">Mint</a><a href="#collection">My Collection</a></div><div class="total"><strong id="minutes">—</strong> min <small>GLOBAL SILENCE</small></div><div class="account"><button id="wallet" title="Connect or refresh wallet">Connect wallet</button><div><a id="mode" href="/?sepolia#mint">Demo</a><a id="demoLink" href="/?demo#about" hidden>Demo</a></div></div></header><div id="chainBar"><button id="deployFull" hidden>Deploy 1,000 · Sepolia</button><span id="operator"></span><span id="chainStatus" role="status"></span></div>
 <main id="listen" hidden><article hidden>
@@ -157,6 +158,8 @@ header b{font-size:17px}
 <div><small>01　 /　 ETHEREUM SEPOLIA</small>
 <h2>We put nothing on the blockchain.<br><span>Literally.</span></h2>
 <p>Mathematically verifiable silence.</p>
+<p>Once inscribed, each work lives on Ethereum. Its words, artwork and player can be retrieved from the contract even if this website disappears.</p>
+<a href="/proof.html?id=1">Explore the proof · #0001 ↗</a><br>
 <button id="verify">Verify silence</button><output id="verified" aria-live="polite"></output>
 </div>
 <div class="spec">
@@ -290,7 +293,7 @@ document.querySelector('#verify').onclick=()=>{
  const samples=silence().getChannelData(0)
  let nonzero=0
  for(const sample of samples)if(sample!==0)nonzero++
- out.textContent=samples.length.toLocaleString('en-US')+' samples checked · '+nonzero+' nonzero'
+ out.textContent=samples.length.toLocaleString('en-US')+' samples checked · '+nonzero+' nonzero'+(nonzero===0&&samples.length===1323000?' · ✓ Mathematically verified silence.':'')
  }catch{out.textContent='Audio verification unavailable in this browser.'}
 }
 play.onclick=toggle;prev.onclick=()=>load(index-1);next.onclick=()=>load(index+1);menu.onchange=()=>load(menu.selectedIndex)
@@ -310,4 +313,4 @@ ctx.lineTo(400+r*Math.cos(a),400+r*Math.sin(a))}
 ctx.strokeStyle='rgba(165,248,220,'+(.18+.42*Math.sin(j*.05)**2)+')';ctx.stroke()}
 ctx.fillStyle='#abf6db';ctx.beginPath();ctx.arc(400,400,6,0,7);ctx.fill()}
 let sent=0;elapsed=0;draw();setInterval(()=>{if(playing)draw()},50)
-</script><script src="full.js?v=a7133149479e"></script><script src="app.js?v=3971ed0a4071"></script></html>
+</script><script src="full.js?v=8bd98e8ec2ab"></script><script src="app.js?v=a224c057a80a"></script></html>

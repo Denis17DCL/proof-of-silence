@@ -27,7 +27,7 @@ const target=legacyMode?old:selected
 const on=!params.has('v7')&&(main||params.has('release')||params.has('contract')||params.has('sepolia')||!params.has('demo'))
 const el=s=>document.querySelector(s),w=window.ethereum
 const status=el('#chainStatus'),wallet=el('#wallet')
-let manual=false,inscribing=false,dynamic=false,escrow=false,publicationGas=3200000n,current=false,quoteTimer,quoteVersion=0
+let manual=on&&target.toLowerCase()===sepoliaV6.toLowerCase(),inscribing=false,dynamic=false,escrow=false,publicationGas=3200000n,current=false,quoteTimer,quoteVersion=0
 let provider,signer,address,c,cards=[],rate=0,lock=false
 const error=e=>e.code===4001||e.code==='ACTION_REJECTED'?'Request cancelled.':e.shortMessage||e.message||'Refresh and retry.'
 async function action(fn){
@@ -163,9 +163,9 @@ async function publishAsCreator(id){
  await(await c.publish(...args,overrides)).wait()
  await window.refreshChain()
 }
-async function sync(){
+async function sync(publicExplore=false){
  const remaining=[...legacyMode?small:standard]
- if(!c)return {items:[],remaining}
+ if(!c&&!(manual&&publicExplore))return {items:[],remaining}
  if(legacyMode){
  const n=Number(await c.supply())
  cards=[]
@@ -415,7 +415,7 @@ async function api(path,data){
   return await sync()
  }
  if(path==='mint')return await mint(Number(data.price))
- if(path==='explore'){await sync();return {cards:cards.map(x=>legacyMode||x.published?x:{id:x.id,mine:x.mine}),holders:new Set(cards.map(x=>x.owner)).size}}
+ if(path==='explore'){await sync(true);return {cards:cards.map(x=>legacyMode||x.published?x:{id:x.id,mine:x.mine}),holders:new Set(cards.map(x=>x.owner)).size}}
  if(path==='play'){
  const x=cards.find(x=>x.id===Number(data.id||data.key))
  if(!x?.slot||!legacyMode&&!x.published)throw Error('Waiting for Chainlink')
