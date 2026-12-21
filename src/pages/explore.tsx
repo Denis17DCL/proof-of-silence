@@ -62,7 +62,7 @@ export default function Explore() {
         ))}
       </div>
       {tab === 'Rarities' ? (
-        <Rarities />
+        <Rarities showReferenceNote />
       ) : tab === 'Themes' ? (
         Object.entries(themeGuide).map(([name, [count, note]]) => (
           <div className="entry" key={name}>

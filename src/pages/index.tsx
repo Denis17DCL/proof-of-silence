@@ -77,7 +77,7 @@ export default function Home() {
             </dl>
           </div>
         </div>
-        <div className="chapter">
+        <div className="chapter" id="collection">
           <div>
             <small>02　 /　 1,000 EDITIONS</small>
             <h2>The Collection</h2>
@@ -87,9 +87,16 @@ export default function Home() {
               the scene. <Link href="/explore?tab=traits">{definitions.length} traits</Link> measure
               everything from inner peace to market delusion.
             </p>
+            <p>33 historical pieces revisit silence in art.</p>
+            <p>Proof of Silence is an independent art project.</p>
             <p>
-              33 historical pieces revisit silence in art. References acknowledge inspiration. No
-              affiliation or endorsement is implied.
+              <strong>We generate all 30 seconds of silence ourselves.</strong>
+            </p>
+            <p>
+              <em>
+                The artists and works mentioned here are cultural references. No original recordings
+                are used. No affiliation or endorsement is implied.
+              </em>
             </p>
             <p>
               Only 20 pieces belong to the three rarest categories. Open a row to see what makes
