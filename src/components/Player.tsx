@@ -129,6 +129,12 @@ function usePlayback(id?: number) {
   }
 }
 const previews = [
+  {
+    k: 1,
+    title: 'The Radio Edit',
+    line: 'If we cut 4′33″ down to thirty seconds, could you tell which part we kept?',
+    reference: 'John Cage · 4′33″ · 1952',
+  },
   { k: 8, line: 'The sound of one hand clapping.' },
   { k: 6, line: 'God’s silence after yet another prayer.' },
   { k: 2, line: 'The silence in a crypto project’s group chat after the token drops 99%.' },
@@ -149,10 +155,10 @@ function Icon({ action }: { action: 'play' | 'stop' | 'next' | 'previous' }) {
 export function Preview() {
   const [i, set] = useState(0)
   const { time, toggle, clock, stop } = usePlayback()
-  const { k, line } = previews[i]
+  const { k, line, title, reference } = previews[i]
   function move(step: number) {
     stop()
-    set((i + step + 3) % 3)
+    set((i + step + previews.length) % previews.length)
   }
   useEffect(() => {
     function press(e: KeyboardEvent) {
@@ -172,11 +178,14 @@ export function Preview() {
   return (
     <div className="deck">
       <Rings time={time ?? 0} k={k} />
-      <small>PREVIEW · 0{i + 1} / 03</small>
+      <small>
+        PREVIEW · 0{i + 1} / 0{previews.length}
+      </small>
       <section aria-live="polite">
         <div>
-          <h1>{time === null ? names[k] + ' Silence' : line}</h1>
+          <h1>{time === null ? title || names[k] + ' Silence' : line}</h1>
           {time === null && <small>30 SEC</small>}
+          {time !== null && reference && <small>Reference · {reference}</small>}
         </div>
       </section>
       <aside>
