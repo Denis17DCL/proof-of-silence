@@ -1,8 +1,9 @@
+import { names, definitions, themeGuide } from '../lib/collection'
 import { chain } from '../lib/networks.js'
 import Link from 'next/link'
 import { Preview, Verify } from '../components/Player'
 import { Rarities } from '../components/Rarities'
-import { address, explorer } from '../lib/contract'
+import { address, explorer, awaitingDeployment } from '../lib/contract'
 export default function Home() {
   return (
     <main id="listen" className="sample">
@@ -26,7 +27,11 @@ export default function Home() {
         </Link>
         <p>
           {chain.id === 1 ? chain.name : 'Sepolia testnet'} ·{' '}
-          <a href={explorer + '/address/' + address}>Contract ↗</a>
+          {awaitingDeployment ? (
+            'Catalogue 05 · Preview'
+          ) : (
+            <a href={explorer + '/address/' + address}>Contract ↗</a>
+          )}
         </p>
       </article>
       <Preview />
@@ -76,8 +81,14 @@ export default function Home() {
             <small>02　 /　 1,000 EDITIONS</small>
             <h2>The Collection</h2>
             <p>
-              Nine categories of silence. Thirteen themes set the scene. Eight traits measure
-              everything from inner peace to artistic pretentiousness.
+              {names.length} categories of silence.{' '}
+              <Link href="/explore?tab=themes">{Object.keys(themeGuide).length} themes</Link> set
+              the scene. <Link href="/explore?tab=traits">{definitions.length} traits</Link> measure
+              everything from inner peace to market delusion.
+            </p>
+            <p>
+              33 historical pieces revisit silence in art. References acknowledge inspiration. No
+              affiliation or endorsement is implied.
             </p>
             <p>
               Only 20 pieces belong to the three rarest categories. Open a row to see what makes

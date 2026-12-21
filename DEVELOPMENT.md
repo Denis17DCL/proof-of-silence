@@ -66,3 +66,12 @@ The original Sepolia contract assigns in mint order. The new release assigns one
 - [OpenSea retired testnets](https://support.opensea.io/en/articles/11833955-farewell-testnets). Validate contractURI, tokenURI, SVG and sandboxed animation_url locally. Marketplace rendering and royalty enforcement are not guaranteed.
 
 Do not launch on mainnet without an independent review of the release and the outstanding callback risk.
+
+## Catalogue 05
+
+The previous Sepolia address stays in the deployment record until the owner deploys the new contract. This build shows the initial supply and disables minting against the old address. Keep the live site on the previous revision during testing. Verify the new contract while closed, then update the deployment record and any address override together. Retain the previous encrypted archive and key for old editions.
+
+- The unsigned Sepolia manifest and sealed archive belong together. Run `npm run verify` with POS_WORKS_KEY and compare the root with the manifest. Never publish the editorial JSON, the private review page export, or the key.
+- For a future edition only, use `node scripts/pack.js /private/editorial.json /private/new-vault.json` with a fresh destination. It shuffles slots and generates fresh salts. Repacking changes the root and requires another deployment. Editorial references are independent of token IDs.
+- Each trait value is a reproducible artistic rating derived from the text and trait name. Scores add category (up to 60), theme (15), traits (20) and form (5). See scripts/scoring.js for the frequency curves. Equal scores share a rank. Absolute Silence has rank 1 by definition and only a category attribute.
+- The UI uses the same integer interpolation as drawWeights(usd), which accepts dollars scaled by 10^18. At the cap each remaining edition weighs 0.70 for Funny, Awkward and Social, 1.20 for Painful, 1.70 for Existential, 2.16 for Art, 2.70 for Historical, 4 for Super Rare, 5 for Sacred and 9 for Absolute. Divide each category total by the sum over the remaining supply. The actual draw uses the mint-time oracle price and fulfillment-time inventory.

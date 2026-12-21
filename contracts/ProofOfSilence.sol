@@ -79,7 +79,7 @@ contract ProofOfSilence is ERC721, ERC2981, Ownable2Step, ReentrancyGuardTransie
         return editions[id].boost;
     }
     mapping(uint => string) private bodies;
-    function inventory() external view returns (uint16[9] memory) {
+    function inventory() external view returns (uint16[10] memory) {
         return remaining;
     }
     function page(uint start, uint end) external view returns (uint[] memory rows) {
@@ -93,7 +93,7 @@ contract ProofOfSilence is ERC721, ERC2981, Ownable2Step, ReentrancyGuardTransie
                 (assigned(j) << 160) |
                 (offers(j) << 176);
     }
-    uint16[9] private remaining = Distribution.sizes();
+    uint16[10] private remaining = Distribution.sizes();
     mapping(uint => uint16) private swaps;
 
     event MetadataUpdate(uint256 _tokenId);
@@ -246,30 +246,26 @@ contract ProofOfSilence is ERC721, ERC2981, Ownable2Step, ReentrancyGuardTransie
         delete requests[msg.sender][requestId];
         assign(id, words[0]);
     }
+    function distribution(uint b) private view returns (uint[10] memory weights, uint total) {
+        uint16[10] memory caps = [uint16(70), 70, 70, 120, 170, 400, 500, 900, 216, 270];
+        for (uint i; i < caps.length; ++i) {
+            uint cap = caps[i];
+            uint weight = cap < 100 ? 1e6 - ((100 - cap) * b) / 200 : 1e6 + ((cap - 100) * b) / 200;
+            weights[i] = remaining[i] * weight;
+            total += weights[i];
+        }
+    }
+    function drawWeights(uint usd) external view returns (uint[10] memory weights, uint total) {
+        return distribution(bonus(usd));
+    }
     function assign(uint id, uint word) private {
         uint b = boost(id);
 
-        uint16[9] memory sizes = Distribution.sizes();
-        uint[9] memory weights;
-        uint total;
-        for (uint i; i < 9; i++) {
-            weights[i] =
-                remaining[i] *
-                (1e6 +
-                    (
-                        i == 5
-                            ? (3 * b) / 2
-                            : i == 6
-                                ? 2 * b
-                                : i == 7
-                                    ? 4 * b
-                                    : 0
-                    ));
-            total += weights[i];
-        }
+        uint16[10] memory sizes = Distribution.sizes();
+        (uint[10] memory weights, uint total) = distribution(b);
         uint draw = word % total;
         uint16 start = 1;
-        for (uint i; i < 9; i++) {
+        for (uint i; i < sizes.length; i++) {
             if (draw >= weights[i]) {
                 draw -= weights[i];
                 start += sizes[i];

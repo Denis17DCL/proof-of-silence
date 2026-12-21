@@ -69,14 +69,16 @@ export function EditionCard({ item, detail = false }: { item: Edition; detail?: 
       </small>
       {item.published && item.k != null ? (
         <>
-          <Player id={item.id} line={item.line ?? ''} k={item.k} />
-          {item.topic && (
+          {item.title && category}
+          <Player title={item.title} id={item.id} line={item.line ?? ''} k={item.k} />
+          {item.source && <p>Reference · {item.source}</p>}
+          {item.rank && (
             <details>
               <summary>
-                {item.topic} · Rank #{item.rank}
+                {item.topic || 'Absolute Silence'} · Rank #{item.rank}
               </summary>
               <p>
-                {item.score} points · {item.format}
+                {item.score} points {item.format && ' · ' + item.format}
               </p>
               {item.parts?.map((value, i) => (
                 <div className="row" key={i}>

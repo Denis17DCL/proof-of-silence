@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useSession } from '../components/Session'
 import { names, type Edition } from '../lib/collection'
-type Work = Pick<Edition, 'rank' | 'score' | 'topic' | 'format' | 'traits' | 'line'> & {
-  slot: number
-  k: number
-}
+type Work = Pick<
+  Edition,
+  'rank' | 'score' | 'topic' | 'format' | 'traits' | 'title' | 'source' | 'line'
+> & { ref: string; slot: number; k: number }
 async function post(payload: object) {
   const r = await fetch('/api/review', {
     method: 'POST',
@@ -24,9 +24,19 @@ function Catalog() {
   const [notes, save] = useState<Record<number, string>>({})
   const [term, search] = useState('')
   const [page, move] = useState(0)
-  const key = 'proof.review.release'
+  const key = 'proof.review.catalogue05'
   const visible = rows.filter((x) =>
-    [x.line, x.topic, names[x.k], x.format, notes[x.slot]]
+    [
+      x.ref,
+      x.title,
+      x.source,
+      ...Object.keys(x.traits ?? {}),
+      x.line,
+      x.topic,
+      names[x.k],
+      x.format,
+      notes[x.slot],
+    ]
       .join(' ')
       .toLowerCase()
       .includes(term.toLowerCase()),
@@ -82,8 +92,10 @@ function Catalog() {
           {visible.slice(page * 25, page * 25 + 25).map((x) => (
             <div className="entry" key={x.slot}>
               <small>
-                Slot {x.slot} · {names[x.k]} · {x.topic} · Rank #{x.rank} · {x.score} points
+                {x.ref} · {x.format} · {names[x.k]} · {x.topic} · Rank #{x.rank} · {x.score} points
               </small>
+              {x.title && <h3>{x.title}</h3>}
+              {x.source && <small>Reference · {x.source}</small>}
               <h3>{x.line || '…'}</h3>
               <p>
                 {Object.entries(x.traits ?? {})

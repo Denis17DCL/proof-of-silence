@@ -27,7 +27,7 @@ test.beforeEach(async ({ page }) => {
             price: 2,
           },
         ],
-        remaining: [249, 249, 200, 150, 80, 10, 9, 1, 50],
+        remaining: [232, 233, 200, 150, 80, 10, 9, 1, 50, 33],
         sale: true,
       },
     }),
@@ -60,7 +60,7 @@ test('visitors can play only inscribed works and filter by theme', async ({ page
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect(page.locator('.piece')).toContainText('Test silence')
   await page.getByText('Rarities', { exact: true }).click()
-  await expect(page.locator('#homeRarities summary')).toHaveCount(9)
+  await expect(page.locator('#homeRarities summary')).toHaveCount(10)
 })
 test('the mint floor and odds cap are enforced by the UI', async ({ page }) => {
   await page.goto('/mint')
@@ -100,5 +100,49 @@ test('Stats distinguishes sealed editions and device plays from global minutes',
     '#0001 · 3 plays ↗',
   ])
   await expect(stats.locator('a')).toHaveAttribute('href', '/proof/1')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+})
+test('catalogue 05 on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.route('**/api/editions', (route) =>
+    route.fulfill({
+      json: {
+        cards: [
+          {
+            id: 1,
+            owner: '0x0000000000000000000000000000000000000001',
+            k: 9,
+            published: true,
+            title: 'Test title',
+            source: 'Test source',
+            line: 'Example line',
+            traits: { 'Historical Significance': 89 },
+            rank: 22,
+          },
+        ],
+        remaining: [233, 234, 200, 150, 80, 10, 9, 1, 50, 33],
+        sale: true,
+      },
+    }),
+  )
+  await page.goto('/explore')
+  await page.getByLabel('Trait', { exact: true }).selectOption('Historical Significance')
+  await page.getByLabel('Edition', { exact: true }).fill('Test source')
+  const card = page.locator('.piece')
+  await expect(card).toHaveCount(1)
+  await expect(card).toContainText('Test title')
+  await card.getByRole('button', { name: 'Play' }).click()
+  await expect(card).toContainText('Example line')
+  await card.getByRole('button', { name: 'Stop' }).click()
+  await expect(card).toContainText('Test title')
+  await page.getByText('Themes', { exact: true }).click()
+  await expect(page.locator('.entry')).toHaveCount(33)
+  await page.getByText('Traits', { exact: true }).click()
+  await expect(page.locator('.entry')).toHaveCount(14)
+  await page.goto('/mint')
+  await page.getByText('$100', { exact: true }).click()
+  await expect(page.locator('.chance')).toContainText('56.53%')
+  await expect(page.locator('.chance')).toContainText('8.75%')
+  await expect(page.locator('.row')).toHaveCount(10)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
 })

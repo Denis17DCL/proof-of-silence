@@ -1,10 +1,12 @@
+import { counts } from '../src/lib/catalogue.js'
+import { scoreRows, metadataBody } from './scoring.js'
 import assert from 'node:assert/strict'
 import { sha256, solidityPacked, concat } from 'ethers'
 import { archive } from '../src/server/vault.js'
 
 export function verifyWorks() {
   const works = archive()
-  const inventory = [250, 250, 200, 150, 80, 10, 9, 1, 50]
+  const inventory = [...counts]
   const rows = []
   for (let slot = 1; slot <= 1000; slot++) {
     const row = works.get(slot)
@@ -23,6 +25,13 @@ export function verifyWorks() {
     assert.equal(hash, works.root, 'Invalid proof at slot ' + slot)
   }
   assert.equal(new Set(rows.map((row) => row.line)).size, 1000)
+  const checked = scoreRows(rows.map((r) => ({ ...r })))
+  assert.equal(new Set(rows.map((r) => r.ref)).size, 1000)
+  rows.forEach((r, i) => {
+    for (const key of ['traits', 'parts', 'score', 'rank'])
+      assert.deepEqual(r[key], checked[i][key])
+    assert.equal(r.body, metadataBody(checked[i]))
+  })
   rows.sort((a, b) => b.score - a.score)
   let rank = 1
   for (const [index, row] of rows.entries()) {

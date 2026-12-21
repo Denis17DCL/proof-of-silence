@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useSession } from './Session'
 import { address } from '../lib/contract'
-import { number } from '../lib/collection'
+import { number, definitions } from '../lib/collection'
 
 export function Stats() {
   const { data, minutes, failure } = useSession()
@@ -63,6 +63,17 @@ export function Stats() {
         Holders are unique wallets. Total silence includes previews across the site. Average mint
         price excludes fees.
       </p>
+      <details>
+        <summary>Traits in inscribed works</summary>
+        {definitions.map(([name]) => (
+          <div className="row" key={name}>
+            {name}
+            <strong>
+              {cards.filter((card) => card.published && card.traits?.[name] != null).length}
+            </strong>
+          </div>
+        ))}
+      </details>
     </section>
   )
 }

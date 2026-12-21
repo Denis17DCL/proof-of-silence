@@ -13,7 +13,7 @@ library Artwork {
             )
         );
         bytes memory json = abi.encodePacked(
-            '{"name":"Proof of Silence","description":"1,000 moments of silence. Each track lasts 30 seconds.","external_link":"https://proofofsilence.art","image":"data:image/svg+xml;base64,',
+            '{"name":"Proof of Silence","description":"1,000 moments of silence. Each track lasts 30 seconds. All audio is independently generated. Cultural references imply no affiliation or endorsement.","external_link":"https://proofofsilence.art","image":"data:image/svg+xml;base64,',
             image,
             '","seller_fee_basis_points":',
             bps.toString(),
@@ -25,7 +25,7 @@ library Artwork {
     }
     function sealedData(uint slot) private pure returns (string memory) {
         if (slot == 0) return '"description":"Sealed"';
-        string[9] memory names = [
+        string[10] memory names = [
             'Awkward',
             'Funny',
             'Social',
@@ -34,7 +34,8 @@ library Artwork {
             'Super Rare',
             'Sacred',
             'Absolute',
-            'Art'
+            'Art',
+            'Historical'
         ];
         return
             string.concat(
@@ -75,14 +76,14 @@ library Artwork {
         string memory player = '';
         if (inscribed) {
             bytes memory html = abi.encodePacked(
-                '<meta charset="utf-8"><body style="background:#080a0b;color:#abf6db;text-align:center;padding:24vh 5%;font:24px Georgia"><p>',
+                '<meta charset="utf-8"><body style="background:#080a0b;color:#abf6db;text-align:center;padding:10vh 5%;font:clamp(16px,4vw,24px) Georgia"><p>',
                 title,
-                '</p><button>Play</button><script>',
+                '</p><button>Play</button><div id="ref" style="font:14px Arial;margin-top:18px"></div><script>',
                 'const b=document.querySelector("button"),p=document.querySelector("p");',
-                'const m=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("',
+                'const ref=document.getElementById("ref");const m=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("',
                 Base64.encode(bytes(string.concat('{', data, '}'))),
                 '"),c=>c.charCodeAt(0))));',
-                'const buffer=new AudioBuffer({numberOfChannels:1,length:1323000,sampleRate:44100});',
+                'const label=m.work_title||p.textContent;p.textContent=label;ref.textContent=m.reference?"Reference: "+m.reference:"";const buffer=new AudioBuffer({numberOfChannels:1,length:1323000,sampleRate:44100});',
                 'const audio=buffer.getChannelData(0);let ctx,source,timer;',
                 'b.onclick=()=>{if(source)return stopIt();if(audio.some(v=>v!==0))throw Error();',
                 'ctx??=new AudioContext();ctx.resume();source=ctx.createBufferSource();',
@@ -90,9 +91,7 @@ library Artwork {
                 'p.textContent=m.description||"Listening to ...";let n=30;b.textContent="Stop 30";',
                 'timer=setInterval(()=>{b.textContent="Stop "+Math.max(0,--n)},1000)};',
                 'function stopIt(){clearInterval(timer);source.onended=null;source.stop();source.disconnect();',
-                'source=null;b.textContent="Play";p.textContent="',
-                title,
-                '"}</script>'
+                'source=null;b.textContent="Play";p.textContent=label}</script>'
             );
             player = string.concat(
                 ',"animation_url":"data:text/html;base64,',

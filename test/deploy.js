@@ -91,3 +91,36 @@ test(
     assert.ok(data.animation_url.startsWith('data:text/html;base64,'))
   },
 )
+test(
+  'historical inscription retains the title, reference, score and every numeric trait',
+  { skip: !process.env.POS_WORKS_KEY },
+  async (t) => {
+    const { archive } = await import('../src/server/vault.js')
+    const { metadata } = await import('./fixture.js')
+    const lib = archive()
+    const { buyer, c, oracle, mint } = await fixture(t, lib)
+    const slot = Array.from({ length: 33 }, (_, i) => 968 + i).sort(
+      (a, b) => lib.get(b).body.length - lib.get(a).body.length,
+    )[0]
+    const row = lib.get(slot)
+    assert.ok(row.title && row.source)
+    await (await c.setSale(true)).wait()
+    await mint((10n ** 18n + 1499n) / 1500n)
+    await (await oracle.fulfill(c.target, 1, (slot - 1) * 1000000)).wait()
+    const read = async () => metadata(await c.tokenURI(1))
+    assert.equal((await read()).description, 'Sealed')
+    await (await buyer.inscribe(1, row.body, row.salt, row.proof)).wait()
+    const meta = await read()
+    assert.equal(meta.work_title, row.title)
+    assert.equal(meta.reference, row.source)
+    assert.equal(meta.description, row.line)
+    assert.deepEqual(Object.fromEntries(meta.attributes.map((x) => [x.trait_type, x.value])), {
+      Category: 'Historical Silence',
+      Theme: row.topic,
+      'Description Form': row.format,
+      Rank: row.rank,
+      Score: row.score,
+      ...row.traits,
+    })
+  },
+)

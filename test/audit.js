@@ -10,7 +10,7 @@ test('VRF resolves independently, once per request, within its callback budget',
   assert.equal(await oracle.limit(), 300000n)
   let max = 0n
   for (const [id, word] of [
-    [4, 970000000],
+    [4, 990000000],
     [2, 0],
     [3, 0],
   ]) {
@@ -20,7 +20,7 @@ test('VRF resolves independently, once per request, within its callback budget',
     assert.notEqual(await c.assigned(id), 0n)
     assert.equal(await c.assigned(1), 0n)
   }
-  assert.ok((await c.assigned(4)) > 950n)
+  assert.ok((await c.assigned(4)) > 917n)
   const [row] = await c.page(4, 5)
   assert.equal(row >> 176n, 150n)
   assert.equal((row >> 160n) & 65535n, await c.assigned(4))
@@ -99,20 +99,20 @@ test('stale price blocks mint, wrapper rotation preserves in-flight callbacks', 
   assert.equal(await c.assigned(1), 0n)
   assert.equal(await c.assigned(2), 1n)
   await (await oracle.fulfill(c.target, 1, 0)).wait()
-  assert.equal(await c.assigned(1), 250n)
+  assert.equal(await c.assigned(1), 233n)
 })
 
 test('empty body rejected, Absolute Silence can be inscribed with an empty description', async (t) => {
   const lib = work(
-    950,
+    917,
     '"description":"","attributes":[{"trait_type":"Category","value":"Absolute Silence"}]',
   )
   const { c, buyer, oracle, mint } = await fixture(t, lib)
   await (await c.setSale(true)).wait()
   const art = (10n ** 18n + 1499n) / 1500n
   await mint(art)
-  await (await oracle.fulfill(c.target, 1, 949000000)).wait()
-  assert.equal(await c.assigned(1), 950n)
+  await (await oracle.fulfill(c.target, 1, 916000000)).wait()
+  assert.equal(await c.assigned(1), 917n)
   const sealed = metadata(await c.tokenURI(1))
   assert.equal(sealed.attributes[0].value, 'Absolute Silence')
   assert.equal(sealed.animation_url, undefined)
@@ -150,6 +150,6 @@ test('all 1,000 slots are unique and the next mint is rejected', { timeout: 1200
   assert.equal(slots.size, 1000)
   assert.equal(Math.min(...slots), 1)
   assert.equal(Math.max(...slots), 1000)
-  assert.deepEqual([...(await c.inventory())], Array(9).fill(0n))
+  assert.deepEqual([...(await c.inventory())], Array(10).fill(0n))
   await assert.rejects(buyer.mint.staticCall(1), /SoldOut/)
 })

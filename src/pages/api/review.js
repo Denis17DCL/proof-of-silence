@@ -44,8 +44,8 @@ export default function review(req, res) {
     const works = archive()
     return res.json(
       Array.from({ length: 1000 }, (_, i) => {
-        const { line, k, rank, score, topic, traits, format } = works.get(i + 1)
-        return { slot: i + 1, line, k, rank, score, topic, traits, format }
+        const { ref, title, source, line, k, rank, score, topic, traits, format } = works.get(i + 1)
+        return { slot: i + 1, ref, title, source, line, k, rank, score, topic, traits, format }
       }),
     )
   } catch {

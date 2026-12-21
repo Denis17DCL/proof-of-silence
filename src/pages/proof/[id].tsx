@@ -3,6 +3,8 @@ import { useRouter } from 'next/router'
 import { useState, useEffect, useRef } from 'react'
 import { address, explorer } from '../../lib/contract'
 type Metadata = {
+  work_title?: string
+  reference?: string
   animation_url: string
   name: string
   description: string
@@ -65,6 +67,8 @@ export default function Proof() {
   return (
     <main className="proof">
       <h1>{meta.name}</h1>
+      {meta.work_title && <h3>{meta.work_title}</h3>}
+      {meta.reference && <p>Reference · {meta.reference}</p>}
       <small>✓ Inscribed on {chain.name}</small>
       <iframe ref={frame} sandbox="allow-scripts" title="On-chain player" srcDoc={player} />
       <div className="tabs">
@@ -82,15 +86,18 @@ export default function Proof() {
         </a>
       </div>
       <output>{verified}</output>
-      <details>
-        <summary>On-chain metadata</summary>
-        <p>{meta.description}</p>
+      <section>
+        <h3>On-chain metadata</h3>
         {meta.attributes?.map((t) => (
           <div className="row" key={t.trait_type}>
             {t.trait_type}
             <strong>{t.value}</strong>
           </div>
         ))}
+      </section>
+      <details>
+        <summary>Description & JSON</summary>
+        <p>{meta.description}</p>
         <a href={url}>View raw JSON ↗</a>
       </details>
     </main>

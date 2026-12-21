@@ -7,6 +7,8 @@ export const address = getAddress(
 )
 if (address === ZeroAddress || (chain.id === 1 && address === testAddress))
   throw Error('Configure the deployed collection for this network.')
+export const awaitingDeployment =
+  chain.id === 11155111 && address === '0x287e84701Cdfd032022d7B630b56B689C5a12e6b'
 export const explorer = chain.explorer
 export const errorMessages = {
   SaleClosed: 'The sale is closed.',
@@ -29,7 +31,7 @@ export const abi = [
   'function root() view returns(bytes32)',
   'function creator() view returns(address)',
   'function saleOpen() view returns(bool)',
-  'function inventory() view returns(uint16[9])',
+  'function inventory() view returns(uint16[10])',
   'function page(uint,uint) view returns(uint[])',
   'function tokenURI(uint) view returns(string)',
   'function quote(uint) view returns(uint,uint)',

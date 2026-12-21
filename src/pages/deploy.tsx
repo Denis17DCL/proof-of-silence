@@ -69,7 +69,7 @@ export default function Deploy() {
   }
   return (
     <main className="proof" style={{ overflowWrap: 'anywhere' }}>
-      <small>SEPOLIA TESTNET · CREATOR ONLY</small>
+      <small>SEPOLIA TESTNET · CATALOGUE 05 · 10 CATEGORIES · CREATOR ONLY</small>
       <h1>Deploy Proof of Silence</h1>
       <p>One contract deployment. No ETH transfer. The sale stays closed.</p>
       <p>

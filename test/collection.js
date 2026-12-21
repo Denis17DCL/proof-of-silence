@@ -60,5 +60,5 @@ test('mint, assign, transfer, sign and permanently inscribe a sealed work', asyn
   assert.equal((await uri()).description, 'Test')
   await assert.rejects(buyer.setSale(false))
   await assert.rejects(buyer.rawFulfillRandomWords(1, [10]))
-  assert.equal((await c.inventory())[0], 249n)
+  assert.equal((await c.inventory())[0], 232n)
 })

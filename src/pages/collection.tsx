@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react'
 import { address } from '../lib/contract'
 import { useSession } from '../components/Session'
 import { EditionCard } from '../components/EditionCard'
+import { TraitFilter } from '../components/TraitFilter'
 export default function Collection() {
+  const [trait, pick] = useState('')
   const { data, account, session, busy, connect, run } = useSession()
   const [order, set] = useState('Newest')
   const [, update] = useState(0)
@@ -93,10 +95,13 @@ export default function Collection() {
               <option key={x}>{x}</option>
             ))}
           </select>
+          <TraitFilter value={trait} choose={pick} />
           <div className="grid">
-            {items.map((item) => (
-              <EditionCard key={item.id} item={item} />
-            ))}
+            {items
+              .filter((item) => !trait || item.traits?.[trait] != null)
+              .map((item) => (
+                <EditionCard key={item.id} item={item} />
+              ))}
           </div>
         </>
       )}

@@ -93,7 +93,7 @@ export async function verifyDeployment(provider, network, release, address, runt
       'function royaltyInfo(uint,uint) view returns(address,uint)',
       'function CALLBACK_GAS_LIMIT() view returns(uint32)',
       'function contractURI() view returns(string)',
-      'function inventory() view returns(uint16[9])',
+      'function inventory() view returns(uint16[10])',
       'function quote(uint) view returns(uint,uint)',
     ],
     provider,
@@ -117,7 +117,7 @@ export async function verifyDeployment(provider, network, release, address, runt
   const [receiver, royalty] = await contract.royaltyInfo(1, 10000)
   if (getAddress(receiver) !== getAddress(release.treasury) || royalty !== 750n)
     throw Error('Unexpected royalty.')
-  if ((await contract.inventory()).join() !== '250,250,200,150,80,10,9,1,50')
+  if ((await contract.inventory()).join() !== '233,234,200,150,80,10,9,1,50,33')
     throw Error('Inventory mismatch.')
   if (!(await contract.contractURI()).startsWith('data:application/json;base64,'))
     throw Error('Missing metadata.')

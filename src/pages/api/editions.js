@@ -1,3 +1,4 @@
+import { awaitingDeployment } from '../../lib/contract'
 import { counts } from '../../lib/collection'
 import { archive } from '../../server/vault'
 import { nft, rpc, approved } from '../../server/chain'
@@ -13,6 +14,10 @@ function category(slot) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store')
   if (!['GET', 'POST'].includes(req.method)) return res.status(405).end()
+  if (awaitingDeployment)
+    return req.method === 'GET'
+      ? res.json({ cards: [], remaining: counts, creator: null, sale: false })
+      : res.status(409).end()
   const origin = req.headers.origin
   if (req.method === 'POST' && (!approved(origin) || req.headers['x-pos-action'] !== 'inscribe'))
     return res.status(403).end()
@@ -41,7 +46,7 @@ export default async function handler(req, res) {
     const cards = rows.map((v, i) => {
       const slot = Number((v >> 160n) & 65535n)
       const published = !!(v >> 255n)
-      const { k, line, format, topic, score, traits, parts, rank } = published
+      const { k, line, title, source, format, topic, score, traits, parts, rank } = published
         ? works.get(slot)
         : { k: category(slot) }
       return {
@@ -52,6 +57,8 @@ export default async function handler(req, res) {
         price: Number((v >> 176n) & ((1n << 79n) - 1n)) / 100,
         k,
         line,
+        title,
+        source,
         format,
         topic,
         score,

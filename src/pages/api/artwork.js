@@ -1,6 +1,6 @@
 import { chain } from '../../lib/networks.js'
 import { id, toBeHex } from 'ethers'
-import { address } from '../../lib/contract'
+import { address, awaitingDeployment } from '../../lib/contract'
 import { nft, rpc } from '../../server/chain'
 
 async function inscription(token) {
@@ -32,6 +32,7 @@ async function inscription(token) {
     : null
 }
 export default async function handler(req, res) {
+  if (awaitingDeployment) return res.status(404).end()
   const token = Number(req.query.id)
   if (!Number.isInteger(token) || token < 1 || token > 1000) return res.status(400).end()
   try {

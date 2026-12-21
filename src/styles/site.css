@@ -488,6 +488,8 @@ article p:first-of-type {
 }
 .traits span,
 .row {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
   display: flex;
   justify-content: space-between;
   gap: 6px;

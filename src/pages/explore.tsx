@@ -8,7 +8,9 @@ import { EditionCard, Seal } from '../components/EditionCard'
 import { Rarities } from '../components/Rarities'
 import { categoryOrder, definitions, names, themeGuide, number } from '../lib/collection'
 const tabs = ['Collection', 'Rarities', 'Themes', 'Traits', 'Stats']
+import { TraitFilter } from '../components/TraitFilter'
 export default function Explore() {
+  const [trait, pick] = useState('')
   const { data, account } = useSession()
   const { query } = useRouter()
   const [page, setPage] = useState(0)
@@ -22,7 +24,15 @@ export default function Explore() {
   const ids = Array.from({ length: 1000 }, (_, i) => i + 1).filter((id) => {
     const item = cards[id - 1]
     return (
-      (!search || Number(search.replace('#', '')) === id) &&
+      (!search ||
+        (/^#?\d+$/.test(search.trim())
+          ? Number(search.replace('#', '')) === id
+          : item?.published &&
+            [item.line, item.title, item.source]
+              .join(' ')
+              .toLowerCase()
+              .includes(search.trim().toLowerCase()))) &&
+      (!trait || item?.traits?.[trait] != null) &&
       (!category || item?.k === Number(category)) &&
       (!theme || item?.topic === theme) &&
       (!status ||
@@ -65,8 +75,10 @@ export default function Explore() {
       ) : tab === 'Traits' ? (
         <>
           <p>
-            Rank combines category, theme, traits and description form. Absolute Silence stands
-            alone at rank #1.
+            Category contributes up to 60 points, theme 15, numeric traits 20 and description form
+            5. Each category has a core set of traits. The theme can add another. Ratings are
+            generated from the text. Uncommon themes, forms and high trait values earn more points
+            within a category. Equal scores share a rank. Absolute Silence stands alone at rank #1.
           </p>
           {definitions.map(([name, note]) => (
             <div className="entry" key={name}>
@@ -80,24 +92,24 @@ export default function Explore() {
       ) : (
         <>
           <Link href="/explore?tab=rarities" className="intro">
-            1,000 NFTs across nine categories. Every track lasts 30 seconds.
-            <strong>10 Super Rare · 9 Sacred · 1 Absolute →</strong>
+            1,000 NFTs across {names.length} categories. Every track lasts 30 seconds.
+            <strong>33 Historical · 10 Super Rare · 9 Sacred · 1 Absolute →</strong>
           </Link>
           <div className="filters" onChange={() => setPage(0)}>
             <input
               type="search"
-              placeholder="Edition #"
+              placeholder="Edition # or text"
               aria-label="Edition"
               value={search}
               onChange={(e) => find(e.target.value)}
             />
-            <select aria-label="Status" onChange={(e) => filter(e.target.value)}>
+            <select aria-label="Status" value={status} onChange={(e) => filter(e.target.value)}>
               <option value="">All statuses</option>
               {['Unminted', 'Sealed', 'Inscribed', 'Owned'].map((s) => (
                 <option key={s}>{s}</option>
               ))}
             </select>
-            <select aria-label="Rarity" onChange={(e) => select(e.target.value)}>
+            <select aria-label="Rarity" value={category} onChange={(e) => select(e.target.value)}>
               <option value="">All rarities</option>
               {categoryOrder.map((k) => (
                 <option key={k} value={k}>
@@ -105,13 +117,14 @@ export default function Explore() {
                 </option>
               ))}
             </select>
-            <select aria-label="Theme" onChange={(e) => choose(e.target.value)}>
+            <select aria-label="Theme" value={theme} onChange={(e) => choose(e.target.value)}>
               <option value="">All themes</option>
               {Object.keys(themeGuide).map((t) => (
                 <option key={t}>{t}</option>
               ))}
             </select>
-            <select aria-label="Sort" onChange={(e) => order(e.target.value)}>
+            <TraitFilter value={trait} choose={pick} />
+            <select aria-label="Sort" value={sort} onChange={(e) => order(e.target.value)}>
               <option>Inscribed first</option>
               <option>Number</option>
               <option>Rank</option>

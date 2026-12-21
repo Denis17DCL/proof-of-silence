@@ -1,3 +1,4 @@
+import { awaitingDeployment } from '../lib/contract'
 import { chain } from '../lib/networks.js'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/router'
@@ -5,9 +6,10 @@ import Link from 'next/link'
 import { formatEther } from 'ethers'
 import { useSession } from '../components/Session'
 import { EditionCard } from '../components/EditionCard'
-import { names, counts, categoryOrder } from '../lib/collection'
-import { odds } from '../lib/odds'
+import { definitions, categoryTraits, names, counts, categoryOrder } from '../lib/collection'
+import { boosted, odds } from '../lib/odds'
 import { mint, estimate } from '../lib/wallet'
+const combined = (p: number[]) => boosted.reduce((n, k) => n + p[k], 0).toFixed(2)
 const rare = (p: number[]) => p[5] + p[6] + p[7]
 const eth = (v: bigint) => Number(formatEther(v)).toFixed(8) + ' ETH'
 export default function Mint() {
@@ -109,13 +111,20 @@ export default function Mint() {
             </button>
           ))}
         </div>
+        {awaitingDeployment && data && !data.sale && (
+          <p>Catalogue 05 · Preview only. Minting opens after deployment.</p>
+        )}
         <div className="chance">
-          <strong>Higher offers improve your odds</strong>
+          <strong>Your offer changes the odds in seven categories</strong>
+          <p>Painful, Existential, Art, Historical and the three rarest combined</p>
+          <h3>
+            {combined(odds(remaining, 1))}% at $1 → {combined(chances)}% at ${usd}
+          </h3>
           <p>Chance of Super Rare, Sacred or Absolute Silence</p>
           <h3>
             {rare(odds(remaining, 1)).toFixed(2)}% at $1 → {rare(chances).toFixed(2)}% at ${usd}
           </h3>
-          Odds stop increasing at $100. No rarity is guaranteed.
+          Weights stop changing at $100. No rarity is guaranteed.
         </div>
         {quote && (
           <details>
@@ -175,6 +184,18 @@ export default function Mint() {
               </div>
             </div>
           ))}
+        <details>
+          <summary>Possible traits by category</summary>
+          {categoryOrder.map((k) => (
+            <p key={k}>
+              <strong>{names[k]}</strong> ·{' '}
+              {categoryTraits(k)
+                .map((i) => definitions[i][0])
+                .join(' · ') || 'No numeric traits'}
+            </p>
+          ))}
+          <Link href="/explore?tab=traits">How ranks work →</Link>
+        </details>
         <p>Odds reflect the remaining supply. Pending assignments may change them.</p>
       </div>
     </main>

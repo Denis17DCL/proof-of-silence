@@ -70,7 +70,7 @@ export function Rings({ time = 0, k = 0 }: { time?: number; k?: number }) {
       width="800"
       height="800"
       aria-hidden
-      style={{ filter: 'hue-rotate(' + [-40, 235, 0, 160, 90, 245, 265, 0, 212][k] + 'deg)' }}
+      style={{ filter: 'hue-rotate(' + [-40, 235, 0, 160, 90, 245, 265, 0, 212, 36][k] + 'deg)' }}
     />
   )
 }
@@ -205,12 +205,24 @@ export function Preview() {
     </div>
   )
 }
-export function Player({ line, id, k }: { line: string; id: number; k: number }) {
+export function Player({
+  line,
+  id,
+  k,
+  title,
+}: {
+  title?: string
+  line: string
+  id: number
+  k: number
+}) {
   const { time, toggle, clock } = usePlayback(id)
   return (
     <>
       {k !== 7 && <Rings k={k} />}
-      <h3 aria-live="polite">{time === null ? names[k] + ' Silence' : line || 'Listening to …'}</h3>
+      <h3 aria-live="polite">
+        {time === null ? title || names[k] + ' Silence' : line || 'Listening to …'}
+      </h3>
       <button className="quick" aria-label={time === null ? 'Play' : 'Stop'} onClick={toggle}>
         <Icon action={time === null ? 'play' : 'stop'} />
       </button>

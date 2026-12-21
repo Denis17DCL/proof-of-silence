@@ -1,4 +1,11 @@
-import { categoryOrder, names, counts, rarityNotes, definitions, sets } from '../lib/collection'
+import {
+  categoryOrder,
+  names,
+  counts,
+  rarityNotes,
+  definitions,
+  categoryTraits,
+} from '../lib/collection'
 export function Rarities() {
   return (
     <div id="homeRarities">
@@ -10,7 +17,12 @@ export function Rarities() {
             <span>{counts[k] / 10}%</span>
           </summary>
           <p>{rarityNotes[k]}</p>
-          <small>{sets[k].map((i) => definitions[i][0]).join(' · ')}</small>
+          <small>
+            {categoryTraits(k).length > 0 && 'Possible traits · '}
+            {categoryTraits(k)
+              .map((i) => definitions[i][0])
+              .join(' · ')}
+          </small>
         </details>
       ))}
     </div>

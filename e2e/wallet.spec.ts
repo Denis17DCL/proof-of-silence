@@ -38,7 +38,7 @@ test('countdown persists until assignment and a declined signature stays retryab
     route.fulfill({
       json: {
         cards: [{ id: 1, assigned, owner, price: 1, published: false }],
-        remaining: [249, 250, 200, 150, 80, 10, 9, 1, 50],
+        remaining: [232, 234, 200, 150, 80, 10, 9, 1, 50, 33],
         sale: true,
       },
     }),
