@@ -1,3 +1,4 @@
+import { XLink } from '../components/XLink'
 import { names, definitions, themeGuide } from '../lib/collection'
 import { chain } from '../lib/networks.js'
 import Link from 'next/link'
@@ -127,6 +128,10 @@ export default function Home() {
             Mint your moment of silence
           </Link>
         </div>
+        <footer className="social-footer">
+          <XLink />
+          <em>Occasionally, we say something.</em>
+        </footer>
       </div>
     </main>
   )

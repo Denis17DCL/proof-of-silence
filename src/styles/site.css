@@ -666,7 +666,7 @@ nav button,
   text-align: left;
 }
 @media (max-width: 900px) {
-  header .header-popover:not(.total) {
+  .wallet-actions {
     margin-left: auto;
   }
 }
@@ -715,5 +715,40 @@ nav button,
   }
   .metrics div {
     padding: 12px;
+  }
+}
+
+.wallet-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.x-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 40px;
+}
+.social-footer {
+  border-top: 1px solid var(--line);
+  padding-top: 30px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+}
+.social-footer em {
+  color: var(--soft);
+  font:
+    italic 17px Georgia,
+    serif;
+}
+@media (max-width: 360px) {
+  header b {
+    font-size: 16px;
+  }
+  .wallet-actions {
+    gap: 2px;
+    font-size: 12px;
   }
 }

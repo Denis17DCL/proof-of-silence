@@ -1,3 +1,4 @@
+import { XLink } from './XLink'
 import { chain, chainHex } from '../lib/networks.js'
 import {
   createContext,
@@ -173,38 +174,41 @@ function HeaderActions({ minutes }: { minutes: string }) {
           Total minutes of silence everyone has listened to on this site, including previews.
         </span>
       </div>
-      <div className="header-popover">
-        {account ? (
-          <>
-            <button
-              ref={trigger}
-              className="link"
-              disabled={busy}
-              aria-expanded={panel === 'wallet'}
-              onClick={() => open(panel === 'wallet' ? null : 'wallet')}
-            >
-              {account.slice(0, 6)}…{account.slice(-4)} <span aria-hidden>⌄</span>
+      <div className="wallet-actions">
+        <XLink icon />
+        <div className="header-popover">
+          {account ? (
+            <>
+              <button
+                ref={trigger}
+                className="link"
+                disabled={busy}
+                aria-expanded={panel === 'wallet'}
+                onClick={() => open(panel === 'wallet' ? null : 'wallet')}
+              >
+                {account.slice(0, 6)}…{account.slice(-4)} <span aria-hidden>⌄</span>
+              </button>
+              {panel === 'wallet' && (
+                <div className="popover wallet-menu">
+                  <button
+                    className="link"
+                    disabled={busy}
+                    onClick={() => {
+                      open(null)
+                      disconnect()
+                    }}
+                  >
+                    Disconnect
+                  </button>
+                </div>
+              )}
+            </>
+          ) : (
+            <button className="link" disabled={busy} onClick={connect}>
+              Connect wallet
             </button>
-            {panel === 'wallet' && (
-              <div className="popover wallet-menu">
-                <button
-                  className="link"
-                  disabled={busy}
-                  onClick={() => {
-                    open(null)
-                    disconnect()
-                  }}
-                >
-                  Disconnect
-                </button>
-              </div>
-            )}
-          </>
-        ) : (
-          <button className="link" disabled={busy} onClick={connect}>
-            Connect wallet
-          </button>
-        )}
+          )}
+        </div>
       </div>
     </>
   )
