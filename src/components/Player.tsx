@@ -131,7 +131,7 @@ function usePlayback(id?: number) {
 const previews = [
   {
     k: 1,
-    title: 'The Radio Edit',
+    title: '4′33″',
     line: 'If we cut 4′33″ down to thirty seconds, could you tell which part we kept?',
     reference: 'John Cage · 4′33″ · 1952',
   },
