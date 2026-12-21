@@ -166,7 +166,7 @@ i {
   background: #37423e;
   flex: 1;
 }
-em {
+aside > i > em {
   display: block;
   height: 1px;
   background: var(--mint);

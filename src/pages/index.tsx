@@ -98,10 +98,6 @@ export default function Home() {
                 are used. No affiliation or endorsement is implied.
               </em>
             </p>
-            <p>
-              Only 20 pieces belong to the three rarest categories. Open a row to see what makes
-              each one different.
-            </p>
             <Link href="/explore?tab=rarities">Explore the collection →</Link>
           </div>
           <Rarities />
