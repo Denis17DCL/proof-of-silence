@@ -179,6 +179,13 @@ export default function Mint() {
                   ? 'Connect wallet'
                   : 'Mint your moment of silence'}
         </button>
+        <details>
+          <summary>Having trouble with MetaMask?</summary>
+          <p>
+            MetaMask’s optional Added protection may reject transactions with variable Chainlink
+            fees. Check your transaction status before retrying.
+          </p>
+        </details>
       </div>
       <div>
         <small>MINT ODDS · {data ? supply + ' LEFT' : 'INITIAL SUPPLY'}</small>
