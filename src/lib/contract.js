@@ -3,13 +3,17 @@ import { chain } from './networks.js'
 import { getAddress, ZeroAddress } from 'ethers'
 import deployment from '../../releases/deployed-sepolia.json' with { type: 'json' }
 const testAddress = deployment.address
-export const address = getAddress(
+const mainnetAddress = '0x78b252BbF952e1AB5F00cc86b0C708076b1cfFE4'
+const configured = getAddress(
   process.env.NEXT_PUBLIC_CONTRACT_ADDRESS || (chain.id === 11155111 ? testAddress : ''),
 )
-if (address === ZeroAddress || (chain.id === 1 && address === testAddress))
+if (configured === ZeroAddress || (chain.id === 1 && configured === testAddress))
   throw Error('Configure the deployed collection for this network.')
+export const address = chain.id === 1 ? mainnetAddress : configured
 export const awaitingDeployment =
-  chain.id === 11155111 && address === '0x287e84701Cdfd032022d7B630b56B689C5a12e6b'
+  chain.id === 1
+    ? configured !== mainnetAddress
+    : chain.id === 11155111 && address === '0x287e84701Cdfd032022d7B630b56B689C5a12e6b'
 export const minutesKey = listeningKey(chain.id, address)
 export const explorer = chain.explorer
 export const errorMessages = {

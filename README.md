@@ -8,7 +8,7 @@ Each track contains 30 seconds of silence. Press Play and a sentence sets the sc
 
 ## Collect a moment
 
-Proof of Silence currently runs on [**Ethereum Mainnet**](https://etherscan.io/address/0x33Feb831C8907d8ED5483637b7d68CCE4DFc1be1). Transactions cost real ETH. Listening to previews and inscribed works requires no wallet.
+Proof of Silence is preparing a new Ethereum Mainnet release. Transactions cost real ETH. Listening to previews and inscribed works requires no wallet.
 
 1. **Mint.** Choose an offer starting at the equivalent of US$1 in ETH. Your wallet also covers the Chainlink fee and network gas. Unused Chainlink funds stay with the original payer as a credit. Your next inscription attempts to return your full credit. You can also claim it in My Collection. Offers up to $100 increase the draw weights for Painful, Existential, Art, Historical, Super Rare, Sacred and Absolute Silence. Their combined chance starts at 33.30% for $1 and reaches 56.53% at $100 with the full supply. The remaining inventory changes the odds. Offers above $100 get the same weights as $100.
 2. **Wait.** Chainlink VRF supplies randomness. The contract assigns a work from the remaining editions. You can leave and return to [My Collection](https://proofofsilence.art/collection).

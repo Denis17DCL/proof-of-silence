@@ -37,7 +37,11 @@ export default function Mainnet() {
       wallet?.removeListener?.('chainChanged', reset)
     }
   }, [])
-  if (chain.id === 1) return <main>Deployment is disabled on the live collection.</main>
+  if (
+    chain.id === 1 &&
+    process.env.NEXT_PUBLIC_CONTRACT_ADDRESS?.toLowerCase() === predicted.toLowerCase()
+  )
+    return <main>Deployment is disabled on the live collection.</main>
   async function run() {
     if (lock.current) return
     lock.current = true
@@ -119,7 +123,7 @@ export default function Mainnet() {
       </Head>
       <small>ETHEREUM MAINNET · REAL ETH · CREATOR ONLY</small>
       <h1>Deploy Proof of Silence</h1>
-      <p>Catalogue 05 · 1,000 editions · Sale closed at deployment</p>
+      <p>V3 · Catalogue 05 · 1,000 editions · Sale closed at deployment</p>
       <p>
         Creator
         <br />
