@@ -4,7 +4,7 @@ import { networks } from './networks.js'
 import { assertNetwork, verifyDeployment } from './release.js'
 
 export const budget = parseEther('0.003')
-export const predicted = getCreateAddress({ from: release.creator, nonce: 0 })
+export const predicted = getCreateAddress({ from: release.creator, nonce: release.nonce })
 
 export async function checkCreator(provider) {
   await assertNetwork(provider, networks.mainnet)
@@ -19,8 +19,10 @@ export async function checkUnused(provider) {
     provider.getTransactionCount(release.creator, 'pending'),
     provider.getCode(predicted),
   ])
-  if (latest !== 0 || pending !== 0 || code !== '0x')
-    throw Error('Creator nonce already used or pending. Check Etherscan before continuing.')
+  if (latest !== release.nonce || pending !== release.nonce || code !== '0x')
+    throw Error(
+      'Creator nonce differs from the release or is pending. Check Etherscan before continuing.',
+    )
 }
 
 export function priceDeployment(plan, baseFee) {
@@ -60,7 +62,7 @@ export function creationRequest(plan) {
     from: release.creator,
     chainId: '0x1',
     type: '0x2',
-    nonce: '0x0',
+    nonce: toQuantity(release.nonce),
     value: '0x0',
     data: release.data,
     gas: toQuantity(tx.gasLimit),

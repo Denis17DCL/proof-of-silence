@@ -237,7 +237,8 @@ contract ProofOfSilence is ERC721, ERC2981, Ownable2Step, ReentrancyGuardTransie
         }
         uint excess = msg.value - art - fee;
         if (excess != 0) {
-            refund(id, payable(msg.sender), excess);
+            refundCredit[msg.sender] += excess;
+            emit RefundDeferred(id, msg.sender, excess);
         }
     }
     function rawFulfillRandomWords(uint requestId, uint256[] calldata words) external {
@@ -321,6 +322,11 @@ contract ProofOfSilence is ERC721, ERC2981, Ownable2Step, ReentrancyGuardTransie
         if (h != root) revert InvalidProof();
         bodies[id] = body;
         emit Inscribed(id);
+        uint credit = refundCredit[msg.sender];
+        if (credit != 0) {
+            delete refundCredit[msg.sender];
+            refund(id, payable(msg.sender), credit);
+        }
         emit MetadataUpdate(id);
     }
     function refund(uint id, address payable payer, uint amount) private {

@@ -148,7 +148,8 @@ export default function Mint() {
             </p>
             <p>
               Keep the quoted gas price. Increasing it can cause the mint to revert. Unused
-              Chainlink fees are refunded or credited.
+              Chainlink fees stay credited to the payer. Your next inscription returns your
+              available credit automatically. You can also claim it in My Collection.
               <br />
               Chainlink ETH/USD · ${(Number(quote.p) / 1e8).toFixed(2)}. Inscription gas is paid
               separately.

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Wallet } from 'ethers'
-import { fixture } from './fixture.js'
+import { fixture, metadata, work } from './fixture.js'
 import { dynamicQuote } from '../src/lib/fees.js'
 import { holderProof } from '../src/server/holder.js'
 import { requestText } from '../src/lib/message.js'
@@ -19,8 +19,8 @@ test('mint, assign, transfer, sign and permanently inscribe a sealed work', asyn
   await assert.rejects(buyer.mint(1n, { value: 1001n }))
   const q = await dynamicQuote(p, buyer, 5)
   assert.equal(await buyer.bonus(500n * 10n ** 18n), 2000000n)
-  await (await buyer.mint(q.art, q.opts)).wait()
-  assert.equal(await p.getBalance(c.target), 0n)
+  await (await buyer.mint(q.art, { ...q.opts, value: q.opts.value + 99n })).wait()
+  assert.equal(await p.getBalance(c.target), 99n)
   const uri = async () => JSON.parse(Buffer.from((await c.tokenURI(1)).split(',')[1], 'base64'))
   assert.equal((await uri()).description, 'Sealed')
   await (await oracle.fulfill(c.target, 1, 1234)).wait()
@@ -50,6 +50,9 @@ test('mint, assign, transfer, sign and permanently inscribe a sealed work', asyn
   await assert.rejects(buyer.inscribe.staticCall(...args), /NotHolder/)
   await assert.rejects(h.inscribe.staticCall(1, body + '!', salt, proof))
   const receipt = await (await h.inscribe(...args)).wait()
+  assert.equal(await c.refundCredit(users[1].address), 99n)
+  await (await buyer.claimRefund(users[1].address)).wait()
+  assert.equal(await c.refundCredit(users[1].address), 0n)
   assert.ok(receipt.logs.some((log) => log.fragment?.name === 'Inscribed'))
   assert.equal((await uri()).animation_url.startsWith('data:text/html;base64,'), true)
   const html = Buffer.from((await uri()).animation_url.split(',')[1], 'base64').toString()
@@ -61,4 +64,33 @@ test('mint, assign, transfer, sign and permanently inscribe a sealed work', asyn
   await assert.rejects(buyer.setSale(false))
   await assert.rejects(buyer.rawFulfillRandomWords(1, [10]))
   assert.equal((await c.inventory())[0], 232n)
+})
+
+test('mint keeps a fixed debit, inscription returns the payer credit and displays the catalogue rank', async (t) => {
+  const lib = work(1, '"description":"Test","attributes":[{"trait_type":"Rank","value":918}]')
+  const { p, c, buyer, users, oracle } = await fixture(t, lib)
+  await (await c.setSale(true)).wait()
+  const art = 10n ** 15n
+  const payer = users[1].address
+  const before = await p.getBalance(payer)
+  const mint = await (await buyer.mint(art, { value: art + 1555n })).wait()
+  assert.equal(before - (await p.getBalance(payer)), art + 1555n + mint.fee)
+  assert.equal(await c.refundCredit(payer), 555n)
+  await (await oracle.fulfill(c.target, 1, 1234)).wait()
+  const uri = async () => metadata(await c.tokenURI(1))
+  const unpack = (x) => Buffer.from(x.split(',')[1], 'base64').toString()
+  const sealed = unpack((await uri()).image)
+  assert.match(sealed, /SEALED/)
+  assert.doesNotMatch(sealed, /RANK/)
+  const { body, salt, proof } = lib.get()
+  const balance = await p.getBalance(payer)
+  const tx = await (await buyer.inscribe(1, body, salt, proof)).wait()
+  assert.equal(await p.getBalance(payer), balance + 555n - tx.fee)
+  assert.equal(await c.refundCredit(payer), 0n)
+  const item = await uri()
+  assert.equal(item.name, 'Proof of Silence #1 · Rank #918')
+  assert.match(unpack(item.image), /Rank #918/)
+  assert.match(unpack(item.image), /Awkward Silence/)
+  assert.match(unpack(item.animation_url), /Rank #918/)
+  await assert.rejects(buyer.claimRefund.staticCall(payer), /NothingToClaim/)
 })

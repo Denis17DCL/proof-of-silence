@@ -131,7 +131,8 @@ export default function Mainnet() {
         {release.treasury}
       </p>
       <p>
-        Expected contract · nonce 0<br />
+        Expected contract · nonce {release.nonce}
+        <br />
         <a href={network.explorer + '/address/' + predicted}>{predicted}</a>
       </p>
       <details>

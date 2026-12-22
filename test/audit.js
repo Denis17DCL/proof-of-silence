@@ -38,6 +38,13 @@ test('owner handover and marketplace royalty metadata follow separate receivers'
   const read = async () => metadata(await c.contractURI())
   const initial = await read()
   assert.equal(initial.name, 'Proof of Silence')
+  assert.equal(initial.rarity.trait_count, 'exclude')
+  const modes = Object.fromEntries(
+    initial.rarity.traits.map(({ trait_type, mode }) => [trait_type, mode]),
+  )
+  assert.equal(modes.Score, 'higher_is_rarer')
+  assert.equal(modes.Rank, 'exclude')
+  assert.equal(modes.Category, undefined)
   assert.equal(initial.seller_fee_basis_points, 750)
   assert.equal(initial.fee_recipient, users[6].address.toLowerCase())
   assert.match(initial.image, /^data:image\/svg\+xml;base64,/)
@@ -121,6 +128,10 @@ test('empty body rejected, Absolute Silence can be inscribed with an empty descr
   await (await buyer.inscribe(1, body, salt, proof)).wait()
   assert.equal(await c.published(1), true)
   assert.equal(metadata(await c.tokenURI(1)).description, '')
+  assert.doesNotMatch(
+    Buffer.from(metadata(await c.tokenURI(1)).image.split(',')[1], 'base64').toString(),
+    /ellipse|text/,
+  )
   await assert.rejects(buyer.inscribe.staticCall(1, body, salt, proof), /AlreadyInscribed/)
   await assert.rejects(c.page(2, 1), /InvalidPage/)
   assert.equal(await c.bonus(parseEther('100')), 2000000n)
