@@ -157,15 +157,18 @@ function Icon({ action }: { action: 'play' | 'stop' | 'next' | 'previous' }) {
     </svg>
   )
 }
-export function Preview() {
+export function Preview({ history = false }: { history?: boolean }) {
+  const tracks = history ? previews.slice(1) : previews
+  const Heading = history ? 'h3' : 'h1'
   const [i, set] = useState(0)
   const { time, toggle, clock, stop } = usePlayback()
-  const { k, line, title, reference } = previews[i]
+  const { k, line, title, reference } = tracks[i]
   function move(step: number) {
     stop()
-    set((i + step + previews.length) % previews.length)
+    set((i + step + tracks.length) % tracks.length)
   }
   useEffect(() => {
+    if (history) return
     function press(e: KeyboardEvent) {
       if (e.target instanceof HTMLElement && e.target.closest('button,a,summary,input,select'))
         return
@@ -184,11 +187,11 @@ export function Preview() {
     <div className="deck">
       <Rings time={time ?? 0} k={k} />
       <small>
-        PREVIEW · 0{i + 1} / 0{previews.length}
+        PREVIEW · 0{i + 1} / 0{tracks.length}
       </small>
       <section aria-live="polite">
         <div>
-          <h1>{time === null ? title || names[k] + ' Silence' : line}</h1>
+          <Heading>{time === null ? title || names[k] + ' Silence' : line}</Heading>
           {time === null && <small>30 SEC</small>}
           {time !== null && reference && <small>Reference · {reference}</small>}
         </div>

@@ -237,8 +237,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           <b>Proof of Silence</b>
         </Link>
         <div className="links">
-          {['About', 'Explore', 'Mint', 'My Collection'].map((label, i) => {
-            const href = ['/', '/explore', '/mint', '/collection'][i]
+          {['About', 'History', 'Explore', 'Mint', 'My Collection'].map((label, i) => {
+            const href = ['/', '/history', '/explore', '/mint', '/collection'][i]
             return (
               <Link key={href} className={pathname === href ? 'active' : ''} href={href}>
                 {label}
