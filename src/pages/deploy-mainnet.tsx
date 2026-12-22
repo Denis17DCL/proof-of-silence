@@ -10,12 +10,13 @@ import {
   checkUnused,
   creationRequest,
   predicted,
+  priceDeployment,
   verifyReceipt,
 } from '../lib/mainnet-release'
 
 const network = networks.mainnet
 const key = 'proof.deploy.mainnet.' + release.digest
-type Plan = Awaited<ReturnType<typeof preflight>>
+type Plan = ReturnType<typeof priceDeployment>
 export default function Mainnet() {
   const [plan, review] = useState<Plan>()
   const [message, status] = useState('')
@@ -72,13 +73,17 @@ export default function Mainnet() {
       await checkUnused(p)
       if (!plan) {
         status('Simulating creation on Ethereum Mainnet…')
-        const next = await preflight(p, network, release)
+        const simulation = await preflight(p, network, release)
+        const next = priceDeployment(simulation, (await p.getBlock('latest'))?.baseFeePerGas)
         creationRequest(next)
         await checkCreator(p)
         review(next)
         status('Review the addresses and maximum fee before signing.')
         return
       }
+      const baseFee = (await p.getBlock('latest'))?.baseFeePerGas
+      if (!baseFee || baseFee + plan.tx.maxPriorityFeePerGas > plan.tx.maxFeePerGas)
+        throw Error('Gas changed. Check deployment again for a fresh quote.')
       const request = creationRequest(plan)
       if ((await p.getBalance(release.creator)) < plan.maximum)
         throw Error('Balance changed. Check again.')
@@ -166,6 +171,8 @@ export default function Mainnet() {
           Balance · {formatEther(plan.balance)} ETH
           <br />
           Estimated gas · {plan.gas.toLocaleString('en-US')}
+          <br />
+          Estimated fee · {formatEther(plan.estimate)} ETH
           <br />
           <strong>Maximum requested fee · {formatEther(plan.maximum)} ETH</strong>
         </p>

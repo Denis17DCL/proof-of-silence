@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { artifacts } from 'hardhat'
 import { keccak256 } from 'ethers'
 import {
+  priceDeployment,
   budget,
   creationRequest,
   checkUnused,
@@ -74,4 +75,16 @@ test('wrong account, network and used or pending nonce block wallet requests', a
       }),
       /nonce/,
     )
+})
+
+test('Mainnet browser quote bounds high wallet tips and rejects unaffordable base fees', () => {
+  const plan = { gas: 3996358n, tx: { gasLimit: 4595812n, maxPriorityFeePerGas: 1000000000n } }
+  const priced = priceDeployment(plan, 88811960n)
+  assert.equal(priced.tx.maxFeePerGas, 227623920n)
+  assert.equal(priced.tx.maxPriorityFeePerGas, 50000000n)
+  assert.ok(priced.estimate < priced.maximum && priced.maximum < budget)
+  const clipped = priceDeployment(plan, 400000000n)
+  assert.ok(clipped.maximum <= budget && clipped.tx.maxFeePerGas >= 500000000n)
+  assert.throws(() => priceDeployment(plan, 650000000n), /0.003 ETH/)
+  assert.throws(() => priceDeployment(plan, null), /Invalid/)
 })
