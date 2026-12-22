@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.30;
 import '@openzeppelin/contracts/token/ERC721/ERC721.sol';
+import {ICreatorToken, ITransferValidator, ITokenTypeRegistry} from './CreatorToken.sol';
 import {Artwork} from './Artwork.sol';
 import '@openzeppelin/contracts/token/common/ERC2981.sol';
 import {ReentrancyGuardTransient} from '@openzeppelin/contracts/utils/ReentrancyGuardTransient.sol';
@@ -22,7 +23,7 @@ interface Feed {
     function decimals() external view returns (uint8);
     function latestRoundData() external view returns (uint80, int256, uint, uint, uint80);
 }
-contract ProofOfSilence is ERC721, ERC2981, Ownable2Step, ReentrancyGuardTransient {
+contract ProofOfSilence is ERC721, ERC2981, ICreatorToken, Ownable2Step, ReentrancyGuardTransient {
     error InvalidAddress();
     error InvalidCommitment();
     error InvalidPage();
@@ -127,6 +128,38 @@ contract ProofOfSilence is ERC721, ERC2981, Ownable2Step, ReentrancyGuardTransie
         emit SaleChanged(open);
     }
 
+    address private transferValidator;
+
+    function getTransferValidator() external view returns (address) {
+        return transferValidator;
+    }
+
+    function getTransferValidationFunction() external pure returns (bytes4, bool) {
+        return (ITransferValidator.validateTransfer.selector, true);
+    }
+
+    function setTransferValidator(address validator) external onlyOwner {
+        if (validator != address(0) && (validator.code.length == 0 || validator == address(this)))
+            revert InvalidAddress();
+        emit TransferValidatorUpdated(transferValidator, validator);
+        transferValidator = validator;
+        if (validator != address(0)) {
+            // Limit Break registries accept token type registration. Older registries omit this method.
+            try
+                ITokenTypeRegistry(validator).setTokenTypeOfCollection(address(this), 721)
+            {} catch {}
+        }
+    }
+
+    function _update(address to, uint id, address auth) internal override returns (address) {
+        address from = _ownerOf(id);
+        address validator = transferValidator;
+        if (from != address(0) && to != address(0) && validator != address(0)) {
+            ITransferValidator(validator).validateTransfer(_msgSender(), from, to, id);
+        }
+        return super._update(to, id, auth);
+    }
+
     function setTreasury(address payable recipient) external onlyOwner {
         _setTreasury(recipient);
     }
@@ -175,7 +208,11 @@ contract ProofOfSilence is ERC721, ERC2981, Ownable2Step, ReentrancyGuardTransie
     }
 
     function supportsInterface(bytes4 i) public view override(ERC721, ERC2981) returns (bool) {
-        return i == 0x49064906 || super.supportsInterface(i);
+        return
+            i == type(ICreatorToken).interfaceId ||
+            i == 0xa07d229a ||
+            i == 0x49064906 ||
+            super.supportsInterface(i);
     }
     function price() public view returns (uint) {
         (, int p, , uint t, ) = feed.latestRoundData();

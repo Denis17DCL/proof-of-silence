@@ -131,6 +131,11 @@ export default function Mainnet() {
         {release.treasury}
       </p>
       <p>
+        Enforcement starts off. After verification, set 7.5% for the receiver above and enable
+        Enforce earnings in <a href="https://opensea.io/studio">OpenSea Studio</a>. Verify the
+        settings before opening sales.
+      </p>
+      <p>
         Expected contract · nonce {release.nonce}
         <br />
         <a href={network.explorer + '/address/' + predicted}>{predicted}</a>

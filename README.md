@@ -17,6 +17,10 @@ Proof of Silence currently runs on [**Ethereum Mainnet**](https://etherscan.io/a
 
 The assigned slot and category are public even while the work is sealed. The holder’s browser receives the text before the inscription transaction is confirmed. Sealed works still depend on the private catalog service.
 
+## Resales
+
+The collection requests a 7.5% creator royalty. Check the fee breakdown before listing. When enforcement is enabled, some marketplaces may be unable to transfer your NFT. A direct wallet transfer does not collect royalties.
+
 ## What does verification measure?
 
 30 seconds × 44,100 samples per second = 1,323,000 samples. **Verify silence** checks that every value in the player’s sample buffer is zero. The contract’s sampleAt function simply returns zero by design. Verification reads the actual player buffer. It cannot measure your surroundings or your thoughts.

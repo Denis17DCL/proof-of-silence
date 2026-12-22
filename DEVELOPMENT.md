@@ -83,3 +83,10 @@ The title includes the catalogue rank once the holder inscribes a ranked work. O
 A mint credits the full unused Chainlink allowance to the payer. On inscription the caller receives their own accumulated credit if the transfer succeeds. Selling a token does not transfer credit. Test with Added protection enabled before launch. Local simulations do not establish MetaMask relay compatibility.
 
 The browser release pins the creator's Ethereum nonce at 7. A different nonce requires a fresh address review and updated release before signing. Retain the previous deployment records and the original encrypted catalogue for access to older tokens. Keep the production site on the prior version until the Sepolia mint, VRF, inscription, credit withdrawal and player checks pass.
+
+### OpenSea resale checks
+
+1. Verify the fresh deployment before changing settings. ERC-2981 quotes 750 basis points. The ERC721-C validator starts at zero. The owner can change or clear it, which can restrict transfers or disable enforcement.
+2. In [OpenSea Studio](https://opensea.io/studio), select the new contract on Ethereum. Under Creator Earnings set 7.5% for the current royalty receiver, then enable **Enforce earnings**. Review each transaction against [OpenSea’s instructions](https://support.opensea.io/en/articles/8867026-how-do-i-set-creator-earnings-on-opensea). Recheck both settings whenever the receiver changes.
+3. Compare getTransferValidator() with the official validator selected by Studio. Check [enforcement status](https://docs.opensea.io/reference/get_creator_fee_enforcement) for the new slug. Require enabled, not just eligible. Keep public mint closed pending confirmation.
+4. Check the recipient and amount in a [restricted Seaport order](https://docs.opensea.io/docs/creator-fee-enforcement) and verify the actual ETH or WETH payment on settlement. Local tests use a mock market and validator. They cannot establish OpenSea eligibility or payment. Test smart accounts (including EIP-7702) with the selected policy. Unsupported markets may be blocked, and direct sales outside a marketplace may skip royalties.

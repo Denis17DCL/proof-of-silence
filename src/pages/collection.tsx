@@ -1,3 +1,4 @@
+import { ZeroAddress } from 'ethers'
 import { chain } from '../lib/networks.js'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
@@ -10,6 +11,26 @@ export default function Collection() {
   const { data, account, session, busy, connect, run } = useSession()
   const [order, set] = useState('Newest')
   const [, update] = useState(0)
+  const [validator, setValidator] = useState('')
+  useEffect(() => {
+    if (!session || !account || account !== data?.creator) return
+    const contract = session.contract
+    let active = true
+    async function check() {
+      try {
+        const value = await contract.getTransferValidator()
+        if (active) setValidator(value)
+      } catch {
+        if (active) setValidator('')
+      }
+    }
+    check()
+    window.addEventListener('focus', check)
+    return () => {
+      active = false
+      window.removeEventListener('focus', check)
+    }
+  }, [session, account, data?.creator])
   const [credit, refund] = useState(false)
   useEffect(() => {
     const read = () => update(Date.now())
@@ -63,6 +84,15 @@ export default function Collection() {
           {account === data?.creator && (
             <details>
               <summary>Creator controls</summary>
+              <p style={{ overflowWrap: 'anywhere' }}>
+                {!validator
+                  ? 'Validator status unavailable.'
+                  : validator === ZeroAddress
+                    ? 'Royalty enforcement is off.'
+                    : 'Transfer validator · ' + validator}{' '}
+                Check the 7.5% recipient and Enforce earnings in{' '}
+                <a href="https://opensea.io/studio">OpenSea Studio</a> before opening sales.
+              </p>
               <button
                 disabled={busy}
                 onClick={() =>

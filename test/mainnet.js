@@ -20,7 +20,7 @@ test('mainnet data matches compiler, candidate release, creator and treasury', a
   const data = await deploymentData(artifact, networks.mainnet, tested.treasury, tested.root)
   assert.equal(keccak256(data), release.digest)
   assert.equal(keccak256(release.data), release.digest)
-  assert.equal(release.digest, '0xe08cfbd303ec54d9fd0370a9331fea49e42b7058e63bbf6e109f89b568a3df19')
+  assert.equal(release.digest, '0x40f3e4583c7fa5658826c86c2528fc998beb6d434c1d4c2f59cb6537dae186de')
   assert.equal(release.creator, tested.creator)
   assert.equal(release.runtime, tested.runtime)
   assert.equal(release.treasury, tested.treasury)

@@ -90,6 +90,9 @@ export async function verifyDeployment(provider, network, release, address, runt
       'function feed() view returns(address)',
       'function saleOpen() view returns(bool)',
       'function supply() view returns(uint)',
+      'function supportsInterface(bytes4) view returns(bool)',
+      'function getTransferValidator() view returns(address)',
+      'function getTransferValidationFunction() view returns(bytes4,bool)',
       'function royaltyInfo(uint,uint) view returns(address,uint)',
       'function CALLBACK_GAS_LIMIT() view returns(uint32)',
       'function contractURI() view returns(string)',
@@ -104,6 +107,7 @@ export async function verifyDeployment(provider, network, release, address, runt
     root: release.root,
     wrapper: network.vrf,
     feed: network.feed,
+    getTransferValidator: ZeroAddress,
     saleOpen: false,
     supply: 0n,
     CALLBACK_GAS_LIMIT: 300000n,
@@ -114,6 +118,9 @@ export async function verifyDeployment(provider, network, release, address, runt
         throw Error('Unexpected ' + key)
     }),
   )
+  const [selector, isView] = await contract.getTransferValidationFunction()
+  if (!(await contract.supportsInterface('0xad0d7f6c')) || selector !== '0xcaee23ea' || !isView)
+    throw Error('Unexpected creator token interface.')
   const [receiver, royalty] = await contract.royaltyInfo(1, 10000)
   if (getAddress(receiver) !== getAddress(release.treasury) || royalty !== 750n)
     throw Error('Unexpected royalty.')

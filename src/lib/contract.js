@@ -29,6 +29,7 @@ export const errorMessages = {
 }
 export const abi = [
   ...Object.keys(errorMessages).map((name) => 'error ' + name + '()'),
+  'function getTransferValidator() view returns(address)',
   'function supply() view returns(uint)',
   'function root() view returns(bytes32)',
   'function creator() view returns(address)',
