@@ -4,15 +4,15 @@ We recorded absolutely nothing. 1,000 times.
 
 Each track contains 30 seconds of silence. Press Play and a sentence sets the scene. A hand about to clap. A prayer awaiting an answer. A crypto chat after the crash.
 
-**[Listen to the previews](https://proofofsilence.art)** · [Explore the collection](https://proofofsilence.art/explore) · [Mint on Sepolia](https://proofofsilence.art/mint)
+**[Listen to the previews](https://proofofsilence.art)** · [Explore the collection](https://proofofsilence.art/explore) · [Mint on Ethereum](https://proofofsilence.art/mint)
 
 ## Collect a moment
 
-Proof of Silence currently runs on **Ethereum Sepolia**. Use test ETH only. Listening to previews and inscribed works requires no wallet.
+Proof of Silence currently runs on [**Ethereum Mainnet**](https://etherscan.io/address/0x33Feb831C8907d8ED5483637b7d68CCE4DFc1be1). Transactions cost real ETH. Listening to previews and inscribed works requires no wallet.
 
-1. **Mint.** Choose an offer starting at the equivalent of US$1 in test ETH. Your wallet also covers the Chainlink fee and network gas. Offers up to $100 increase the draw weights for Painful, Existential, Art, Historical, Super Rare, Sacred and Absolute Silence. Their combined chance starts at 33.30% for $1 and reaches 56.53% at $100 with the full supply. The remaining inventory changes the odds. Offers above $100 get the same weights as $100.
+1. **Mint.** Choose an offer starting at the equivalent of US$1 in ETH. Your wallet also covers the Chainlink fee and network gas. Offers up to $100 increase the draw weights for Painful, Existential, Art, Historical, Super Rare, Sacred and Absolute Silence. Their combined chance starts at 33.30% for $1 and reaches 56.53% at $100 with the full supply. The remaining inventory changes the odds. Offers above $100 get the same weights as $100.
 2. **Wait.** Chainlink VRF supplies randomness. The contract assigns a work from the remaining editions. You can leave and return to [My Collection](https://proofofsilence.art/collection).
-3. **Inscribe.** You can keep the NFT sealed. To make it playable, sign a free ownership check, then confirm a second transaction for gas. The contract checks the work against the catalog commitment and stores the text on Sepolia.
+3. **Inscribe.** You can keep the NFT sealed. To make it playable, sign a free ownership check, then confirm a second transaction for gas. The contract checks the work against the catalog commitment and stores the text on Ethereum.
 4. **Play.** Open your piece and press Play. After inscription anyone can listen, inspect the metadata and download the standalone HTML player from **View proof**.
 
 The assigned slot and category are public even while the work is sealed. The holder’s browser receives the text before the inscription transaction is confirmed. Sealed works still depend on the private catalog service.
@@ -29,4 +29,4 @@ Explore 33 themes and 14 numeric traits. The 33 Historical works include referen
 
 See [Development and Sepolia deployment](DEVELOPMENT.md) for setup, tests, configuration and contract release instructions.
 
-This is a testnet edition. The contract has not undergone an independent security audit.
+An independent security audit of the deployed release has not been confirmed.
