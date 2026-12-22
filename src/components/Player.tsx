@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { names } from '../lib/collection'
-import { address } from '../lib/contract'
+import { address, minutesKey } from '../lib/contract'
 let context: AudioContext | undefined
 let buffer: AudioBuffer | undefined
 function silence() {
@@ -116,7 +116,12 @@ function usePlayback(id?: number) {
         localStorage.setItem(key, String(Number(localStorage.getItem(key)) + ms))
       }
       if (ms)
-        fetch('/api/minutes', { method: 'POST', body: String(ms), keepalive: true })
+        fetch('/api/minutes', {
+          method: 'POST',
+          headers: { 'X-POS-Collection': minutesKey },
+          body: String(ms),
+          keepalive: true,
+        })
           .then(() => window.dispatchEvent(new Event('listened')))
           .catch(() => {})
     }

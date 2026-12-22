@@ -1,3 +1,4 @@
+import { listeningKey } from './listening.js'
 import { chain } from './networks.js'
 import { getAddress, ZeroAddress } from 'ethers'
 import deployment from '../../releases/deployed-sepolia.json' with { type: 'json' }
@@ -9,6 +10,7 @@ if (address === ZeroAddress || (chain.id === 1 && address === testAddress))
   throw Error('Configure the deployed collection for this network.')
 export const awaitingDeployment =
   chain.id === 11155111 && address === '0x287e84701Cdfd032022d7B630b56B689C5a12e6b'
+export const minutesKey = listeningKey(chain.id, address)
 export const explorer = chain.explorer
 export const errorMessages = {
   SaleClosed: 'The sale is closed.',

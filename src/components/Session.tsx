@@ -12,7 +12,7 @@ import {
 import { useRouter } from 'next/router'
 import Link from 'next/link'
 import { isError, Interface } from 'ethers'
-import { abi, errorMessages } from '../lib/contract'
+import { abi, errorMessages, minutesKey } from '../lib/contract'
 import { wallet, type Session } from '../lib/wallet'
 import type { Inventory } from '../lib/collection'
 const disconnected = 'proof.wallet.disconnected'
@@ -220,7 +220,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [minutes, set] = useState('—')
   useEffect(() => {
     function read() {
-      fetch('/api/minutes')
+      fetch('/api/minutes', { headers: { 'X-POS-Collection': minutesKey } })
         .then(async (r) => {
           if (r.ok) set(((await r.json()) / 60000).toFixed(2))
         })
