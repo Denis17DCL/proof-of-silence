@@ -24,6 +24,8 @@ export function Seal({ minted = false }: { minted?: boolean }) {
     </div>
   )
 }
+const chainlinkEstimateSeconds = 120
+
 function Waiting({ id }: { id: number }) {
   const [left, setLeft] = useState<number | null>(null)
   useEffect(() => {
@@ -35,12 +37,12 @@ function Waiting({ id }: { id: number }) {
       if (saved > 0 && saved <= now) start = saved
       else localStorage.setItem(key, String(now))
     } catch {}
-    const tick = () => setLeft(60 - Math.floor((Date.now() - start) / 1000))
+    const tick = () => setLeft(chainlinkEstimateSeconds - Math.floor((Date.now() - start) / 1000))
     tick()
     const timer = setInterval(tick, 1000)
     return () => clearInterval(timer)
   }, [id])
-  const seconds = Math.abs(left ?? 60)
+  const seconds = Math.abs(left ?? chainlinkEstimateSeconds)
   const pad = (n: number) => String(n).padStart(2, '0')
   const overtime = left !== null && left < 0
   return (
