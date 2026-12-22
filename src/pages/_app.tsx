@@ -4,6 +4,7 @@ import Head from 'next/head'
 import { SessionProvider } from '../components/Session'
 import '../styles/site.css'
 export default function App({ Component, pageProps, router }: AppProps) {
+  if (router.pathname === '/deploy-mainnet') return <Component {...pageProps} />
   return (
     <SessionProvider>
       <Head>
