@@ -30,13 +30,18 @@ export async function wallet() {
   return { provider, signer, contract: new Contract(address, abi, signer) }
 }
 export type Session = Awaited<ReturnType<typeof wallet>>
-export const estimate = (s: Session, usd: number) => dynamicQuote(s.provider, s.contract, usd)
+export const estimate = (s: Session, usd: number) =>
+  dynamicQuote(s.provider, s.contract, usd, s.signer.address)
 export async function mint(s: Session, usd: number, notify: (message: string) => void) {
   const { art, opts } = await estimate(s, usd)
-  notify('Confirm the mint in your wallet.')
+  notify('Confirm the mint without increasing the gas price. Chainlink fees depend on it.')
   const tx: ContractTransactionResponse = await s.contract.mint(art, opts)
   notify('Confirming mint on ' + chain.name + '…')
-  const receipt = await tx.wait()
+  const receipt = await tx.wait().catch((error) => {
+    if (error?.receipt?.status === 0)
+      throw Error('Mint reverted. Check the receipt on Etherscan. ' + tx.hash)
+    throw Error('Mint status unknown. Check this transaction before retrying. ' + tx.hash)
+  })
   for (const event of receipt?.logs ?? []) {
     if (event.address.toLowerCase() !== address.toLowerCase()) continue
     const parsed = s.contract.interface.parseLog(event)

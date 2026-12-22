@@ -1,3 +1,4 @@
+import { MintQuoteError } from '../lib/fees'
 import { awaitingDeployment } from '../lib/contract'
 import { chain } from '../lib/networks.js'
 import { useEffect, useState } from 'react'
@@ -36,8 +37,15 @@ export default function Mint() {
           .then((q) => {
             if (active) show(q)
           })
-          .catch(() => {
-            if (active) warn('Quote unavailable. Check your wallet balance and try again.')
+          .catch((e) => {
+            if (active)
+              warn(
+                e instanceof MintQuoteError
+                  ? e.message
+                  : e?.code === 'INSUFFICIENT_FUNDS'
+                    ? 'Insufficient ETH for this offer and network fees.'
+                    : 'Quote unavailable. Check your wallet balance and try again.',
+              )
           }),
       500,
     )
@@ -128,7 +136,7 @@ export default function Mint() {
         </div>
         {quote && (
           <details>
-            <summary>{eth(quote.art)} + fees · Cost breakdown</summary>
+            <summary>{eth(quote.opts.value + quote.gas * quote.g)} max · Cost breakdown</summary>
             <p>
               Offer · {eth(quote.art)}
               <br />
@@ -139,6 +147,9 @@ export default function Mint() {
               Maximum · {eth(quote.opts.value + quote.gas * quote.g)}
             </p>
             <p>
+              Keep the quoted gas price. Increasing it can cause the mint to revert. Unused
+              Chainlink fees are refunded or credited.
+              <br />
               Chainlink ETH/USD · ${(Number(quote.p) / 1e8).toFixed(2)}. Inscription gas is paid
               separately.
             </p>

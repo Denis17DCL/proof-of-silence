@@ -50,3 +50,23 @@ test('offer weights agree with the contract before and after assignment', async 
   await (await oracle.fulfill(c.target, 1, 1234)).wait()
   await check()
 })
+
+test('second $5 mint fits the remaining balance even with a high wallet priority suggestion', async () => {
+  let balance = 4821684861848717n
+  const provider = {
+    send: async (m) => (m === 'eth_getBlockByNumber' ? { baseFeePerGas: 100000000n } : 2000000000n),
+    getBalance: async () => balance,
+  }
+  const c = {
+    quote: async (cap) => [150393000000n, cap * 500000n],
+    mint: { estimateGas: async () => 280000n },
+  }
+  const q = await dynamicQuote(provider, c, 5, 'buyer')
+  assert.equal(q.opts.maxPriorityFeePerGas, 50000000n)
+  assert.equal(q.g, 350000000n)
+  const total = q.opts.value + q.gas * q.g
+  assert.ok(total < balance)
+  await assert.rejects(dynamicQuote(provider, c, 10, 'buyer'), /Insufficient ETH/)
+  balance = total - 1n
+  await assert.rejects(dynamicQuote(provider, c, 5, 'buyer'), /Insufficient ETH/)
+})
