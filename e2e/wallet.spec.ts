@@ -62,3 +62,42 @@ test('countdown persists until assignment and a declined signature stays retryab
   await expect(button).toBeEnabled()
   await expect(page.getByText('View proof')).toHaveCount(0)
 })
+
+test('returning from the wallet picks up assignment and an older block cannot restart the timer', async ({
+  page,
+}) => {
+  let block = 100
+  await page.clock.install()
+  await page.route('**/api/editions', (route) =>
+    route.fulfill({
+      json: {
+        block,
+        cards: [
+          {
+            id: 1,
+            assigned: block === 101,
+            owner,
+            price: 5,
+            published: false,
+            k: block === 101 ? 3 : undefined,
+          },
+        ],
+        remaining: [233, 234, 200, 149, 80, 10, 9, 1, 50, 33],
+        sale: true,
+      },
+    }),
+  )
+  await page.goto('/mint?id=1')
+  await expect(page.getByRole('timer')).toBeVisible()
+  block = 101
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  const ready = page.getByRole('button', { name: 'Inscribe my silence' })
+  await expect(ready).toBeVisible({ timeout: 1500 })
+  block = 100
+  const response = page.waitForResponse('**/api/editions')
+  await page.clock.fastForward(6500)
+  await response
+  await page.clock.fastForward(100)
+  await expect(ready).toBeVisible()
+  await expect(page.getByRole('timer')).toHaveCount(0)
+})

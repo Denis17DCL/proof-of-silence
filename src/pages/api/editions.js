@@ -68,6 +68,7 @@ export default async function handler(req, res) {
       }
     })
     res.json({
+      block: blockTag,
       cards,
       remaining: Array.from(inventory, Number),
       sale,

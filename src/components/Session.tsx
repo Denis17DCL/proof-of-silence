@@ -24,32 +24,63 @@ function useStateModel() {
   const [status, message] = useState('')
   const [busy, lock] = useState(false)
   const seq = useRef(0)
+  const loading = useRef(false)
+  const latestBlock = useRef(0)
   const refresh = useCallback(async () => {
     const request = ++seq.current
+    loading.current = true
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 15000)
     try {
-      const response = await fetch('/api/editions')
+      const response = await fetch('/api/editions', {
+        cache: 'no-store',
+        signal: controller.signal,
+      })
       if (!response.ok) throw Error()
       const result = await response.json()
-      if (request === seq.current) {
+      if (request === seq.current && (result.block ?? 0) >= latestBlock.current) {
+        latestBlock.current = result.block ?? 0
         update(result)
         fail(false)
       }
     } catch {
       if (request === seq.current) fail(true)
+    } finally {
+      clearTimeout(timeout)
+      if (request === seq.current) loading.current = false
     }
   }, [])
   const router = useRouter()
+  const account = session?.signer.address.toLowerCase()
+  const pending =
+    account &&
+    data?.cards.some(
+      (item) =>
+        item.owner === account &&
+        !item.assigned &&
+        (router.pathname === '/collection' ||
+          (router.pathname === '/mint' && item.id === Number(router.query.id))),
+    )
+  const interval = pending ? 3000 : router.query.id ? 6000 : 30000
+  useEffect(() => {
+    if (['/mint', '/collection', '/explore'].includes(router.pathname)) void refresh()
+  }, [refresh, router.pathname, router.query.id])
   useEffect(() => {
     if (!['/mint', '/collection', '/explore'].includes(router.pathname)) return
-    refresh()
-    const timer = setInterval(
-      () => {
-        if (!document.hidden) refresh()
-      },
-      router.query.id ? 6000 : 30000,
-    )
-    return () => clearInterval(timer)
-  }, [refresh, router.pathname, router.query.id])
+    function poll() {
+      if (!document.hidden && !loading.current) void refresh()
+    }
+    const timer = setInterval(poll, interval)
+    document.addEventListener('visibilitychange', poll)
+    window.addEventListener('focus', poll)
+    window.addEventListener('online', poll)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', poll)
+      window.removeEventListener('focus', poll)
+      window.removeEventListener('online', poll)
+    }
+  }, [refresh, router.pathname, interval])
   useEffect(() => {
     const eth = window.ethereum
     function reset() {
@@ -102,7 +133,7 @@ function useStateModel() {
   }
   return {
     session,
-    account: session?.signer.address.toLowerCase(),
+    account,
     connect: () =>
       run(async () => {
         const next = await wallet()
