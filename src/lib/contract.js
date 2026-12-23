@@ -1,9 +1,10 @@
 import { listeningKey } from './listening.js'
 import { chain } from './networks.js'
 import { getAddress, ZeroAddress } from 'ethers'
+import mainnet from '../../releases/deployed-mainnet.json' with { type: 'json' }
 import deployment from '../../releases/deployed-sepolia.json' with { type: 'json' }
 const testAddress = deployment.address
-const mainnetAddress = '0x78b252BbF952e1AB5F00cc86b0C708076b1cfFE4'
+const mainnetAddress = getAddress(mainnet.address)
 const configured = getAddress(
   process.env.NEXT_PUBLIC_CONTRACT_ADDRESS || (chain.id === 11155111 ? testAddress : ''),
 )
