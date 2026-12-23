@@ -1,3 +1,5 @@
+import { counts } from './catalogue.js'
+export const totalEditions = counts.reduce((sum, count) => sum + count, 0)
 export type Edition = {
   id: number
   assigned: boolean

@@ -1,3 +1,4 @@
+import { Supply } from '../components/Supply'
 import { Stats } from '../components/Stats'
 import { chain } from '../lib/networks.js'
 import Link from 'next/link'
@@ -6,7 +7,14 @@ import { useState } from 'react'
 import { useSession } from '../components/Session'
 import { EditionCard, Seal } from '../components/EditionCard'
 import { Rarities } from '../components/Rarities'
-import { categoryOrder, definitions, names, themeGuide, number } from '../lib/collection'
+import {
+  totalEditions,
+  categoryOrder,
+  definitions,
+  names,
+  themeGuide,
+  number,
+} from '../lib/collection'
 const tabs = ['Collection', 'Rarities', 'Themes', 'Traits', 'Stats']
 import { TraitFilter } from '../components/TraitFilter'
 export default function Explore() {
@@ -21,7 +29,7 @@ export default function Explore() {
   const [sort, order] = useState('Inscribed first')
   const tab = tabs.find((t) => t.toLowerCase() === query.tab) ?? tabs[0]
   const cards = data?.cards ?? []
-  const ids = Array.from({ length: 1000 }, (_, i) => i + 1).filter((id) => {
+  const ids = Array.from({ length: totalEditions }, (_, i) => i + 1).filter((id) => {
     const item = cards[id - 1]
     return (
       (!search ||
@@ -132,7 +140,12 @@ export default function Explore() {
           </div>
           {data ? (
             <>
-              <small>{ids.length} / 1,000</small>
+              <Supply minted={cards.length} />
+              {ids.length !== totalEditions && (
+                <small>
+                  {ids.length} {ids.length === 1 ? 'result' : 'results'}
+                </small>
+              )}
               <div className="grid">
                 {ids.slice(current * 24, current * 24 + 24).map((id) =>
                   cards[id - 1] ? (

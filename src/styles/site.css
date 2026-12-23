@@ -505,6 +505,15 @@ details {
 summary {
   color: var(--mint);
 }
+.supply {
+  display: block;
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.supply strong {
+  color: var(--mint);
+  font-weight: normal;
+}
 #mint {
   display: grid;
   grid-template-columns: 1fr 1fr;

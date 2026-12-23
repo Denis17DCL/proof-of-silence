@@ -69,6 +69,8 @@ test('visitors can play only inscribed works and filter by theme', async ({ page
   await page.goto('/explore')
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toHaveCount(1)
   await page.getByLabel('Theme').selectOption('Music')
+  await expect(page.locator('.supply')).toHaveText('2 minted · 998 of 1,000 left')
+  await expect(page.getByText('1 result', { exact: true })).toBeVisible()
   await expect(page.locator('.piece')).toHaveCount(1)
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await expect(page.locator('.piece')).toContainText('Test silence')
@@ -158,4 +160,28 @@ test('catalogue 05 on mobile', async ({ page }) => {
   await expect(page.locator('.chance')).toContainText('8.75%')
   await expect(page.locator('.row')).toHaveCount(10)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+})
+
+test('pending assignments count toward the mint limit', async ({ page }) => {
+  for (const minted of [1, 1000]) {
+    await page.route('**/api/editions', (route) =>
+      route.fulfill({
+        json: {
+          sale: true,
+          cards: Array.from({ length: minted }, (_, i) => ({
+            id: i + 1,
+            assigned: false,
+            published: false,
+          })),
+          remaining: [233, 234, 200, 150, 80, 10, 9, 1, 50, 33],
+        },
+      }),
+    )
+    await page.goto('/mint')
+    await expect(page.locator('.supply')).toHaveText(
+      minted === 1 ? '1 minted · 999 of 1,000 left' : '1,000 minted · 0 of 1,000 left',
+    )
+  }
+  await expect(page.locator('.cta')).toHaveText('Sold out')
+  await expect(page.locator('.cta')).toBeDisabled()
 })

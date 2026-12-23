@@ -1,3 +1,4 @@
+import { Supply } from '../components/Supply'
 import { MintQuoteError } from '../lib/fees'
 import { awaitingDeployment } from '../lib/contract'
 import { chain } from '../lib/networks.js'
@@ -7,7 +8,14 @@ import Link from 'next/link'
 import { formatEther } from 'ethers'
 import { useSession } from '../components/Session'
 import { EditionCard } from '../components/EditionCard'
-import { definitions, categoryTraits, names, counts, categoryOrder } from '../lib/collection'
+import {
+  totalEditions,
+  definitions,
+  categoryTraits,
+  names,
+  counts,
+  categoryOrder,
+} from '../lib/collection'
 import { boosted, odds } from '../lib/odds'
 import { mint, estimate } from '../lib/wallet'
 const combined = (p: number[]) => boosted.reduce((n, k) => n + p[k], 0).toFixed(2)
@@ -24,7 +32,7 @@ export default function Mint() {
   const [error, warn] = useState('')
   const remaining = data?.remaining ?? counts
   const chances = odds(remaining, usd)
-  const supply = remaining.reduce((a, b) => a + b, 0)
+  const soldOut = data && data.cards.length >= totalEditions
   const id = Number(router.query.id)
   useEffect(() => {
     show(undefined)
@@ -77,6 +85,7 @@ export default function Mint() {
           {chain.id === 1 ? 'ETHEREUM MAINNET · REAL ETH' : 'ETHEREUM · SEPOLIA TESTNET'}
         </small>
         <h1>How much is your silence worth?</h1>
+        {data && <Supply minted={data.cards.length} />}
         <p>Pay what you want in {chain.native}. Minimum $1.</p>
         <details id="mintGuide">
           <summary>How it works · Mint → Inscribe → Play</summary>
@@ -159,7 +168,7 @@ export default function Mint() {
         {error && <p>{error}</p>}
         <button
           className="cta"
-          disabled={busy || !valid || !data?.sale || !supply || failure}
+          disabled={busy || !valid || !data?.sale || soldOut || failure}
           onClick={() =>
             session
               ? run(async (notify) => {
@@ -170,7 +179,7 @@ export default function Mint() {
               : connect()
           }
         >
-          {!supply
+          {soldOut
             ? 'Sold out'
             : !valid
               ? 'Enter at least $1'
@@ -189,7 +198,7 @@ export default function Mint() {
         </details>
       </div>
       <div>
-        <small>MINT ODDS · {data ? supply + ' LEFT' : 'INITIAL SUPPLY'}</small>
+        <small>MINT ODDS{!data && ' · INITIAL SUPPLY'}</small>
         {categoryOrder
           .slice()
           .reverse()
