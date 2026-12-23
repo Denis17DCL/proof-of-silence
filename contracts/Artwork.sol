@@ -136,15 +136,9 @@ library Artwork {
         string memory player = '';
         if (inscribed) {
             bytes memory html = abi.encodePacked(
-                '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>',
-                'body{margin:0;background:#080a0b;color:#abf6db;text-align:center;display:grid;place-content:center;min-height:100vh;font:14px Arial,sans-serif}main{width:86vw;max-width:680px;padding:5vh 0}small{letter-spacing:2px;text-transform:uppercase;color:#9eafab}p{font:clamp(18px,5vmin,34px)/1.24 Georgia,serif;margin:5vh 0;overflow-wrap:anywhere}button{border:1px solid;border-radius:99px;background:transparent;color:inherit;font:inherit;padding:12px 30px;cursor:pointer}button:hover,button:focus-visible{background:#abf6db;color:#080a0b}aside{margin:5vh auto 3vh;display:flex;gap:12px;align-items:center;font:13px monospace}i{height:2px;background:#243e39;flex:1}u{display:block;height:100%;background:#abf6db;width:0}#ref{color:#aabcb6}</style>',
-                '<main><small>',
+                '<meta charset="utf-8"><body style="background:#080a0b;color:#abf6db;text-align:center;padding:10vh 5%;font:clamp(16px,4vw,24px) Georgia"><p>',
                 title,
-                bytes(rank).length > 0 ? ' &nbsp; / &nbsp; ' : '',
-                rank,
-                '</small><p>',
-                categoryName(slot),
-                '</p><div id="ref"></div><aside><span>0:00</span><i><u></u></i>0:30</aside><button>Play</button></main><script>',
+                '</p><button>Play</button><div id="ref" style="font:14px Arial;margin-top:18px"></div><script>',
                 'const b=document.querySelector("button"),p=document.querySelector("p");',
                 'const ref=document.getElementById("ref");const m=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("',
                 Base64.encode(bytes(string.concat('{', data, '}'))),
@@ -154,10 +148,10 @@ library Artwork {
                 'b.onclick=()=>{if(source)return stopIt();if(audio.some(v=>v!==0))throw Error();',
                 'ctx??=new AudioContext();ctx.resume();source=ctx.createBufferSource();',
                 'source.buffer=buffer;source.connect(ctx.destination);source.onended=stopIt;source.start();',
-                'p.textContent=m.description||"Listening to "+String.fromCharCode(8230);const t=ctx.currentTime;b.textContent="Stop";',
-                'timer=setInterval(()=>draw(Math.min(30,ctx.currentTime-t)),100)};function draw(n){document.querySelector("u").style.width=n/30*100+"%";document.querySelector("span").textContent="0:"+String(Math.floor(n)).padStart(2,"0")}',
+                'p.textContent=m.description||"Listening to ...";let n=30;b.textContent="Stop 30";',
+                'timer=setInterval(()=>{b.textContent="Stop "+Math.max(0,--n)},1000)};',
                 'function stopIt(){clearInterval(timer);source.onended=null;source.stop();source.disconnect();',
-                'source=null;draw(0);b.textContent="Play";p.textContent=label}</script>'
+                'source=null;b.textContent="Play";p.textContent=label}</script>'
             );
             player = string.concat(
                 ',"animation_url":"data:text/html;base64,',

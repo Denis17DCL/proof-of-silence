@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Wallet } from 'ethers'
+import { Wallet, sha256 } from 'ethers'
 import { fixture, metadata, work } from './fixture.js'
 import { dynamicQuote } from '../src/lib/fees.js'
 import { holderProof } from '../src/server/holder.js'
@@ -91,6 +91,24 @@ test('mint keeps a fixed debit, inscription returns the payer credit and display
   assert.equal(item.name, 'Proof of Silence #1 · Rank #918')
   assert.match(unpack(item.image), /Rank #918/)
   assert.match(unpack(item.image), /Awkward Silence/)
-  assert.match(unpack(item.animation_url), /Rank #918/)
+  assert.match(unpack(item.animation_url), /Proof of Silence #1<\/p><button>Play/)
   await assert.rejects(buyer.claimRefund.staticCall(payer), /NothingToClaim/)
+})
+
+test('original OpenSea player matches the first release byte for byte with the ranked cover', async (t) => {
+  const body =
+    '"description":"The silence after you ask the locksmith if he can keep a secret.","attributes":[{"trait_type":"Category","value":"Awkward Silence"},{"trait_type":"Theme","value":"Everyday Life"},{"trait_type":"Description Form","value":"The silence after…"},{"trait_type":"Rank","value":918},{"trait_type":"Score","value":16.84},{"trait_type":"Awkwardness","value":83},{"trait_type":"Unspoken Words","value":1197},{"trait_type":"Emotional Damage","value":75}]'
+  const { c, buyer, oracle, lib, mint } = await fixture(t, work(1, body))
+  await (await c.setSale(true)).wait()
+  await mint()
+  await mint()
+  await (await oracle.fulfill(c.target, 2, 1234)).wait()
+  const { salt, proof } = lib.get()
+  await (await buyer.inscribe(2, body, salt, proof)).wait()
+  const meta = metadata(await c.tokenURI(2))
+  assert.equal(meta.name, 'Proof of Silence #2 · Rank #918')
+  assert.match(Buffer.from(meta.image.split(',')[1], 'base64').toString(), /Rank #918/)
+  const html = Buffer.from(meta.animation_url.split(',')[1], 'base64')
+  // OpenSea's cached HTML for Ethereum 0x33Feb831C8907d8ED5483637b7d68CCE4DFc1be1, token 2.
+  assert.equal(sha256(html), '0x174e18e12b3e1927a53c602bda35dcdf8e023d840aec7976ba66cfbd1603fe35')
 })

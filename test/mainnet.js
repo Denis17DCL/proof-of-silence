@@ -20,14 +20,14 @@ test('mainnet data matches compiler, candidate release, creator and treasury', a
   const data = await deploymentData(artifact, networks.mainnet, tested.treasury, tested.root)
   assert.equal(keccak256(data), release.digest)
   assert.equal(keccak256(release.data), release.digest)
-  assert.equal(release.digest, '0x40f3e4583c7fa5658826c86c2528fc998beb6d434c1d4c2f59cb6537dae186de')
+  assert.equal(release.digest, '0x08b54739336b0413130c26fd2904edba520640a2fb91cabc24a625716f762242')
   assert.equal(release.creator, tested.creator)
   assert.equal(release.runtime, tested.runtime)
   assert.equal(release.treasury, tested.treasury)
   assert.equal(release.root, tested.root)
-  assert.equal(predicted, '0x78b252BbF952e1AB5F00cc86b0C708076b1cfFE4')
+  assert.equal(predicted, '0x1d318971e68ecB83AC08836808a57D11D87b7141')
 })
-test('wallet request can only create at nonce seven within budget', () => {
+test('wallet request can only create at nonce sixteen within budget', () => {
   const tx = {
     chainId: 1,
     from: release.creator,
@@ -39,7 +39,7 @@ test('wallet request can only create at nonce seven within budget', () => {
   }
   const plan = { tx, balance: budget, maximum: budget, runtime: release.runtime }
   const request = creationRequest(plan)
-  assert.equal(request.nonce, '0x7')
+  assert.equal(request.nonce, '0x10')
   assert.equal(request.value, '0x0')
   assert.equal(request.to, undefined)
   assert.equal(BigInt(request.gas) * BigInt(request.maxFeePerGas), 3000000000000000n)

@@ -123,7 +123,7 @@ export default function Mainnet() {
       </Head>
       <small>ETHEREUM MAINNET · REAL ETH · CREATOR ONLY</small>
       <h1>Deploy Proof of Silence</h1>
-      <p>V3 · Catalogue 05 · 1,000 editions · Sale closed at deployment</p>
+      <p>V4 · Original player · Catalogue 05 · 1,000 editions · Sale closed at deployment</p>
       <p>
         Creator
         <br />
